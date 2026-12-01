@@ -41,8 +41,22 @@ for (let i = 0; i < 8; i++) {
     note(t + [0.06, 0.95, 1.67][j], n, [0.37, 0.24, 0.34][j]),
   );
 }
-for (const [i, t] of [1.55, 3.70, 4.92, 5.95, 6.65, 9.41, 11.89, 13.48, 15.08, 16.67, 18.27, 19.87, 21.46, 23.06, 24.65, 26.25, 27.97].entries())
-  mix(synthFlap({ size: 0.55, seed: i + 19, sr }), t, 0.027);
+// A few close creases on the net, then overlapping rustles as the flocks pass.
+for (const [i, t] of [1.55, 3.7, 4.92, 5.95, 6.65].entries())
+  mix(synthFlap({ size: 0.55, seed: 19 + i, sr }), t, 0.027);
+for (const [i, t] of [
+  7.8, 9.46, 11.81, 13.15, 15.06, 17.72, 19.3, 21.65, 24.16, 26.44, 28.76,
+  30.15,
+].entries()) {
+  for (let j = 0; j < 3; j++) {
+    const seed = 71 + i * 3 + j;
+    mix(
+      synthFlap({ size: 0.24 + 0.08 * ((i + j) % 4), seed, sr }),
+      t + [0, 0.17, 0.41][j],
+      0.012 + 0.005 * (j === 1),
+    );
+  }
+}
 const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0.01),
   buf = Buffer.alloc(44 + out.length * 2);
 buf.write("RIFF");

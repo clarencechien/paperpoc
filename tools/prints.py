@@ -52,7 +52,9 @@ class Stock:
             Image.open(ROOT / "data/paper.png").convert("L").resize((512, 512)),
             dtype=float,
         )
-        self.fibre = (paper - paper.mean()) / 255 * 0.32
+        self.fibre = (paper - paper.mean()) / 255 * 0.43
+        rng = np.random.default_rng(101)
+        self.fibre += rng.normal(0, 0.018, self.fibre.shape)
 
     def add(self, name, image):
         img = image.resize((512, 512), Image.Resampling.LANCZOS)
@@ -128,6 +130,14 @@ def car_prints(st):
             u, v = cx + 32 * math.cos(a), cy + 32 * math.sin(a)
             d.ellipse((u - 5, v - 5, u + 5, v + 5), fill="#798880")
         d.ellipse((cx - 13, cy - 13, cx + 13, cy + 13), fill="#68867b")
+    for k in range(14):
+        x = -1.52 + k * 0.23
+        for row in range(2):
+            if (k + row) % 2 == 0:
+                d.rectangle(
+                    [xy(x, 0.855 + row * 0.050), xy(x + 0.10, 0.895 + row * 0.050)],
+                    fill="#685b40",
+                )
     st.add("sideR", im)
     st.add("sideL", im.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
     for name, col in [
@@ -169,9 +179,157 @@ def car_prints(st):
 BROWN = "#946e4f"
 
 
+def street_prints(st):
+    atlas = Image.open(ROOT / "data/shophouses.jpg").convert("RGB")
+    for i in range(4):
+        st.add(
+            "shop" + str(i),
+            atlas.crop(
+                (i * atlas.width // 4, 0, (i + 1) * atlas.width // 4, atlas.height)
+            ),
+        )
+    r = random.Random(167)
+    for i, (colour, detail) in enumerate(
+        [
+            ("#a34432", "#f6d69a"),
+            ("#26566b", "#e4d4a4"),
+            ("#56816d", "#efd794"),
+            ("#bc8a34", "#f9ebbf"),
+            ("#a84a40", "#f1cca5"),
+            ("#516e86", "#e9d4a5"),
+        ]
+    ):
+        im, d = base(512, 512, "#faeac4")
+        # Cream nose, two boldly printed tails, faint scored keel and a registration stripe.
+        d.polygon([(0, 0), (278, 0), (80, 217), (0, 248)], fill=colour)
+        d.polygon([(0, 512), (243, 512), (95, 335), (0, 286)], fill=colour)
+        for k in range(6):
+            x = (k * 63) % 188
+            y = 25 + (k * 47) % 105
+            flower(d, x, y, 13 + (k % 3) * 4, detail, colour)
+            flower(d, x, 511 - y, 13 + (k % 3) * 4, detail, colour)
+        d.line([(0, 250), (511, 255), (0, 264)], fill="#b5966c", width=4)
+        d.line([(14, 105), (505, 255), (14, 410)], fill="#d7bf94", width=4)
+        st.add("glider" + str(i), im)
+
+    for name, base_colour, accent in [
+        ("floral", "#a83c32", "#f9d9a0"),
+        ("waves", "#294c67", "#edc991"),
+        ("saffron", "#d19a36", "#fff0bb"),
+        ("jadeprint", "#4e7962", "#e5cf95"),
+    ]:
+        im, d = base(512, 512, base_colour)
+        if name in ("waves", "jadeprint"):
+            for row in range(8):
+                for col in range(-1, 7):
+                    dx = col * 96 + 48 * (row % 2)
+                    dy = row * 65
+                    for radius in (15, 26, 37, 47):
+                        d.arc(
+                            (dx - radius, dy - radius, dx + radius, dy + radius),
+                            180,
+                            360,
+                            fill=accent,
+                            width=4,
+                        )
+        else:
+            for k in range(18):
+                x = r.randrange(512)
+                y = r.randrange(512)
+                rad = r.randrange(12, 35)
+                flower(d, x, y, rad, accent, base_colour)
+        d.line([(0, 10), (492, 258), (0, 503)], fill=accent, width=5)
+        st.add(name, im)
+    for name, colour in [("pavement", "#526c72"), ("crossing", "#526c72")]:
+        im, d = base(768, 768, colour)
+        for k in range(3900):
+            x, y = r.randrange(768), r.randrange(768)
+            w = r.choice([1, 1, 2, 3])
+            d.line(
+                (x, y, x + w, y + 1),
+                fill=r.choice(["#708285", "#738582", "#3f5a61", "#9b9d88"]),
+                width=1,
+            )
+        for y, c, width in [
+            (27, "#e3d9b8", 7),
+            (741, "#e3d9b8", 7),
+            (378, "#e5b65c", 6),
+            (390, "#e5b65c", 6),
+        ]:
+            d.line(
+                [(x, y + r.randrange(-1, 2)) for x in range(0, 782, 12)],
+                fill=c,
+                width=width,
+            )
+        for y in [195, 568]:
+            d.line((170, y, 425, y - 1), fill="#f3e5c3", width=7)
+        if name == "crossing":
+            for z in range(65, 715, 66):
+                d.polygon(
+                    [(475, z), (650, z + 2), (647, z + 32), (474, z + 30)],
+                    fill="#f0e0bb",
+                )
+        st.add(name, im)
+    for i, c in enumerate(["#37644d", "#678648", "#8c9d54"]):
+        im, d = base(512, 512, c)
+        d.polygon(
+            [(0, 258), (511, 255), (511, 512), (0, 512)],
+            fill=["#3c7751", "#789054", "#9a9e54"][i],
+        )
+        d.line((0, 256, 508, 256), fill="#ead68f", width=12)
+        for k in range(5):
+            x = 40 + 84 * k
+            for sign in (-1, 1):
+                d.line(
+                    [(x, 256), (x + 70, 256 + sign * 120), (x + 80, 256 + sign * 186)],
+                    fill="#c5b879",
+                    width=5,
+                )
+        st.add("leaf" + str(i), im)
+    for name, bg, ink in [
+        ("water0", "#438f99", "#e8dabc"),
+        ("water1", "#327e84", "#93beb1"),
+        ("bone", "#e5cfa6", "#c2ac88"),
+        ("archprint", "#efddbb", "#b69771"),
+        ("curb", "#c49678", "#ecd8b5"),
+        ("terracotta", "#af715a", "#ecc898"),
+        ("brick", "#b47d65", "#d9b391"),
+        ("bark", "#795944", "#ba956a"),
+        ("lanternprint", "#bd4737", "#d49a4d"),
+    ]:
+        im, d = base(512, 512, bg)
+        if name.startswith("water"):
+            for i in range(12):
+                x = r.randint(-50, 475)
+                y = r.randint(30, 482)
+                d.line(
+                    [(x, y), (x + 47, y - 7), (x + 77, y - 3), (x + 110, y - 8)],
+                    fill=ink,
+                    width=r.choice([4, 6, 8]),
+                )
+        elif name == "brick":
+            for row in range(12):
+                y = row * 43
+                d.line((0, y, 512, y), fill=ink, width=3)
+                for x in range(-40, 560, 96):
+                    d.line(
+                        (x + row % 2 * 48, y, x + row % 2 * 48, y + 43),
+                        fill=ink,
+                        width=3,
+                    )
+        else:
+            d.line((8, 10, 505, 10), fill=ink, width=7)
+            d.line((9, 499, 504, 499), fill=ink, width=4)
+            for i in range(18):
+                x, y = r.randint(3, 490), r.randint(3, 490)
+                d.line((x, y, x + 17, y + 1), fill=ink, width=1)
+        st.add(name, im)
+
+
 def make_stock():
     st = Stock()
     car_prints(st)
+    street_prints(st)
     im, d = base(640, 640, "#71847d")
     for y in [27, 613]:
         d.line((0, y, 640, y), fill="#f6e7c6", width=6)
@@ -257,44 +415,29 @@ def make_stock():
         for sign in [-1, 1]:
             d.line((i, 0, i + sign * 512, 512), fill="#ddc592", width=7)
     st.add("lattice", im)
-    for i in range(4):
-        im, d = base(360, 420, (0, 0, 0, 0))
-        r = random.Random(10 + i)
-        d.polygon(
-            [(167, 410), (175, 277), (157, 232), (174, 214), (196, 280), (199, 410)],
-            fill="#84654e",
-        )
-        crown = []
-        for k in range(100):
-            a = k * math.tau / 100
-            rr = 1 + 0.065 * math.sin(6 * a + i) + 0.055 * math.sin(9 * a + 0.3)
-            crown.append((180 + 139 * rr * math.cos(a), 170 + 143 * rr * math.sin(a)))
-        d.polygon(
-            crown,
-            fill=["#718f65", "#82a274", "#648d73", "#89a673"][i],
-            outline="#617c63",
-            width=3,
-        )
-        d.line(
-            [(180, 305), (178, 244), (198, 181), (189, 106)], fill="#8b8867", width=7
-        )
-        for k in range(27):
-            x = r.randint(78, 268)
-            y = r.randint(76, 253)
-            a = r.choice([-1, 1])
-            d.polygon(
-                [
-                    (x, y),
-                    (x + 15 * a, y - 21),
-                    (x + 27 * a, y - 24),
-                    (x + 21 * a, y - 6),
-                ],
-                fill=r.choice(["#b1bd85", "#96ac7e", "#557f66"]),
+    props = Image.open(ROOT / "data/paper-theatre.webp").convert("RGBA")
+    names = [
+        "tree0",
+        "tree1",
+        "tree2",
+        "tree3",
+        "lantern",
+        "stall",
+        "planter",
+        "bicycle",
+    ]
+    for i, name in enumerate(names):
+        x = (i % 4) * props.width // 4
+        y = (i // 4) * props.height // 2
+        crop = props.crop((x, y, x + props.width // 4, y + props.height // 2))
+        bounds = crop.getchannel("A").point(lambda a: 255 if a > 120 else 0).getbbox()
+        crop = crop.crop(bounds)
+        st.add(name, crop)
+        if i < 2:
+            st.add(
+                "canopy" + str(i),
+                crop.crop((0, 0, crop.width, int(crop.height * 0.80))),
             )
-        if i == 1:
-            for p in [(96, 130), (226, 98), (255, 199), (148, 236)]:
-                flower(d, *p, 11, "#d9886c", CREAM)
-        st.add("tree" + str(i), im)
     im, d = base(320, 194, (0, 0, 0, 0))
     for xx in [62, 245]:
         d.ellipse(

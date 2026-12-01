@@ -2,7 +2,6 @@
 
 import math
 import random
-from itertools import pairwise
 
 import numpy as np
 from prints import CREAM, GOLD, JADE, RED
@@ -200,93 +199,6 @@ def tile_y(x):
     return height(a) + (height(a + STEP) - height(a)) * (x - a) / STEP
 
 
-def airplane(m, i, t):
-    """A radial fan preserves each scored triangle and its printed coordinates. Their UVs never change."""
-    finish = TIMES[i]
-    elapsed = t - finish
-    if elapsed < -3.45:
-        return
-    left = START + i * STEP
-    gap = 0.006
-    length = math.hypot(STEP, height(left + STEP) - height(left)) - gap
-    half = 2.18
-    L = length / 2
-    nose = V(L, 0, 0)
-    fly = smooth(-3.45, -0.75, elapsed)
-    unfold = smooth(-1.35, 0, elapsed)
-    # A printed sheet in flight retains the same dimensions, UVs and centreline when it lands.
-    closed = 1 - unfold
-    direction = 1 if i % 3 != 1 else -1
-    bank = (
-        math.radians(19) * direction * (1 - unfold)
-        + 0.15 * math.sin(fly * math.pi) * direction
-    )
-    pitch = math.atan2(height(left + STEP) - height(left), STEP) - 0.19 * (1 - fly)
-    yaw = -0.32 * direction * (1 - fly)
-    pos = V(
-        left + STEP / 2 - 6.5 * (1 - fly),
-        0.5 * (height(left) + height(left + STEP))
-        + 0.04
-        + 5.6 * (1 - fly)
-        + 0.39 * math.sin(math.pi * fly)
-        + 0.55 * closed,
-        -direction * 4.1 * (1 - fly),
-    )
-
-    def place(pts):
-        p = along_axis(pts, V(0, 0, 0), V(1, 0, 0), bank)
-        p = along_axis(p, V(0, 0, 0), V(0, 0, 1), pitch)
-        return along_axis(p, V(0, 0, 0), V(0, 1, 0), yaw) + pos
-
-    for s in [-1, 1]:
-
-        def ray(deg, s=s):
-            angle = math.radians(deg)
-            return V(-math.cos(angle), 0, s * math.sin(angle))
-
-        def boundary(deg):
-            direction = ray(deg)
-            distance = min(
-                length / max(1e-10, -direction[0]), half / max(1e-10, abs(direction[2]))
-            )
-            return nose + distance * direction
-
-        # Each successive nose fold reflects a polar sector into the preceding sector.
-        # Score its mirror on every underlying layer. At the three opening beats the
-        # coincident creases separate in reverse order, so the print stays connected.
-        keel = 7
-        corner_angle = math.degrees(math.atan2(half, length))
-        cuts = sorted(
-            {0, keel, 22.5, 45 - keel, 45, 45 + keel, 67.5, 90 - keel, 90, corner_angle}
-        )
-        first = 1 - smooth(-0.60, 0, elapsed)
-        second = 1 - smooth(-1.00, -0.52, elapsed)
-        wings = 1 - smooth(-1.48, -0.94, elapsed)
-        for low, high in pairwise(cuts):
-            flat = np.array([nose, boundary(low), boundary(high)])
-            p = flat.copy()
-            theta = (low + high) * 0.5
-            if theta > 45:
-                p = along_axis(p, nose, ray(45), s * math.radians(179.88) * first)
-                theta = 90 - theta
-            if theta > 22.5:
-                p = along_axis(p, nose, ray(22.5), -s * math.radians(179.80) * second)
-                theta = 45 - theta
-            if theta > keel:
-                p = along_axis(p, nose, ray(keel), -s * math.radians(102) * wings)
-            p = along_axis(p, nose, V(1, 0, 0), -s * math.radians(85) * wings)
-            p = place(p)
-            order = [0, 1, 2] if s > 0 else [2, 1, 0]
-            uv = [
-                ((flat[j, 0] + L) / length, (flat[j, 2] + half) / (2 * half))
-                for j in order
-            ]
-            m.face([p[j] for j in order], "road", uv, "wing")
-            normal = unit(np.cross(p[1] - p[0], p[2] - p[0])) * s
-            lip = normal * 0.019
-            m.face([p[1], p[2], p[2] - lip, p[1] - lip], "#c8b894")
-
-
 def tree(m, x, z, h, n):
     for a in [0.31 + n * 0.3, 0.31 + n * 0.3 + math.pi / 2]:
         m.upright(x, 0.02, z, h * 0.81, h, a, "tree" + str(n % 4))
@@ -340,7 +252,10 @@ def tower(m):
 
 def house(m, x, z, w, h, d, n):
     c = ["#c7a183", "#dbc49d", "#a8baa6", "#c7a193", "#c9c5a7"][n % 5]
-    m.box(x, 0.01, z, w, h, d, c, "fac" + str(n % 5), "fac" + str((n + 2) % 5))
+    face = "shop" + str(n % 4) if z > -10 else "fac" + str(n % 5)
+    m.box(
+        x, 0.01, z, w, h, d, c, face, "brick" if z > -10 else "fac" + str((n + 2) % 5)
+    )
     m.box(x, h, z, w + 0.12, 0.13, d + 0.13, CREAM)
     m.box(x, h + 0.13, z, w - 0.21, 0.08, d - 0.22, "#99a290")
     m.box(x + 0.12 * w, h + 0.21, z - 0.12 * d, 0.82, 0.45, 0.88, c)
@@ -361,19 +276,12 @@ def house(m, x, z, w, h, d, n):
 
 def restaurant(m):
     x, z = 42.3, -4.95
-    m.box(x, 0, z, 6, 3.9, 3.3, "#ddbd91", "fac1", "fac0")
+    m.box(x, 0, z, 6, 3.9, 3.3, "#ddbd91", "shop1", "brick")
     m.box(x, 3.92, z, 6.27, 0.19, 3.5, CREAM)
     m.box(x, 4.1, z, 5.95, 0.1, 3.19, "#adad91")
     for dx in [-1.8, 0, 1.8]:
         m.box(x + dx, 2.7, z + 1.69, 1.34, 0.79, 0.075, CREAM, "lattice")
     m.box(x, 1.76, z + 1.75, 6.12, 0.85, 0.23, DEEP, "store")
-    for k in range(15):
-        xx = x - 2.86 + k * 0.407
-        c = CREAM if k % 2 else "#c16e56"
-        back = V(xx, 1.76, z + 1.80)
-        out = V(xx, 1.45, z + 2.60)
-        m.face([back, out, out + V(0.405, 0, 0), back + V(0.405, 0, 0)], c)
-        m.box(xx + 0.202, 1.29, z + 2.6, 0.404, 0.17, 0.045, c)
     for dx in [-2.7, 2.72]:
         m.box(x + dx, 0, z + 2.4, 0.16, 1.54, 0.16, CREAM)
         pillar(m, x + dx * 0.86, 0.90, z + 2.27, 0.18, 0.37, RED)
@@ -390,7 +298,7 @@ DEEP = "#345e57"
 def scenery(m):
     r = random.Random(101)
     for x in range(-38, 92, 5):
-        for z in range(-48, 44, 5):
+        for z in range(-83, 44, 5):
             m.face(
                 [
                     (x, -0.08, z),
@@ -404,10 +312,14 @@ def scenery(m):
     # Layered cut-paper riverbanks. A gap under the bridge reveals the water below.
     def bank(z, side):
         return (
-            27.2 + side * 4.55 + 0.64 * math.sin(z * 0.13) + 0.49 * math.sin(z * 0.33)
+            27.2
+            + 0.035 * max(0, -z - 8) ** 1.88
+            + side * 4.55
+            + 0.64 * math.sin(z * 0.13)
+            + 0.49 * math.sin(z * 0.33)
         )
 
-    for k in range(-48, 49):
+    for k in range(-80, 49):
         a, b = k, k + 1
         m.face(
             [
@@ -416,7 +328,7 @@ def scenery(m):
                 (bank(b, 1), -0.045, b),
                 (bank(b, -1), -0.045, b),
             ],
-            "#78afae",
+            "#3e9697",
         )
         for side in [-1, 1]:
             for offset, w, y, col in [
@@ -446,7 +358,7 @@ def scenery(m):
             r.choice(["#cbdbbe", "#8bbdb3", "#639e9d"]),
         )
     # The initial assembly apron is the only printed road already on the sheet.
-    m.box(-2, -0.09, 0, 8, 0.31, 4.36, "#c8bea3", top="road")
+    m.box(-2, -0.09, 0, 8, 0.31, 4.36, "#c8bea3", top="pavement")
     # Individual sidewalk slabs, gutters and printed planting strips flank the fold-out.
     for start, end in [(-22, 20.8), (33.8, 66)]:
         for sign in [-1, 1]:
@@ -465,7 +377,7 @@ def scenery(m):
                 (start + end) / 2, -0.08, sign * 4.8, end - start, 0.09, 1.1, "#afb89b"
             )
     for x in list(np.arange(-20, 20, 3.85)) + list(np.arange(35, 66, 3.95)):
-        if abs(x + 1.3) < 2.8 or abs(x - 42.3) < 3.8:
+        if any(abs(x - centre) < 3.35 for centre in [-1.3, 5.5, 10, 15.5, 36.9, 42.3]):
             continue
         house(
             m,
@@ -513,22 +425,11 @@ def scenery(m):
         m.box(x, 0.0, -2.34, 0.10, 2.65, 0.10, "#728b7d")
         m.beam([x, 2.65, -2.34], [x + 0.27, 2.83, -1.94], 0.08, 0.08, "#728b7d")
         m.box(x + 0.27, 2.79, -1.94, 0.44, 0.10, 0.19, CREAM)
-    # Twin slender arch ribs stand outside the unfolded road. Leave the near lane visible.
+    # The flown arch faces and their vertical hangers attach to these foundation beams.
     for z in [-2.37, 2.37]:
-
-        def arc(u, z=z):
-            return [
-                21.45 + 11.7 * u,
-                1.26 + 2.89 * math.sin(math.pi * u) ** 0.91,
-                z + (0.13 if z > 0 else -0.13) * math.sin(math.pi * u),
-            ]
-
-        for j in range(28):
-            m.beam(arc(j / 28), arc((j + 1) / 28), 0.17, 0.19, "#e3d9b9")
-        for j in range(1, 12):
-            a = arc(j / 12)
-            m.beam(a, [a[0] - 0.21, tile_y(a[0]) - 0.09, z], 0.028, 0.04, "#9cae9f")
-        m.beam([21.5, 1.13, z], [33.15, 1.13, z], 0.16, 0.19, "#93a498")
+        for j in range(12):
+            a = 21.45 + j * 0.975
+            m.beam([a, 1.13, z], [a + 0.975, 1.13, z], 0.16, 0.19, "bone")
     for x in [21.9, 26.4, 31.9]:
         for z in [-1.56, 1.56]:
             pillar(m, x, -0.07, z, 0.30, 1.23, "#acb09a")
@@ -561,3 +462,56 @@ def scenery(m):
         row[1] *= 0.71
         m.rows[j] = tuple(row)
     restaurant(m)
+    # Cut-out signs and hanging lanterns sit at different depths around the shop entrances.
+    for i, (x, z) in enumerate(
+        [
+            (3.9, -4.3),
+            (7.2, -4.3),
+            (11.7, -4.4),
+            (17.2, -4.4),
+            (35.3, -4.3),
+            (39.6, -2.2),
+            (44.9, -2.2),
+        ]
+    ):
+        m.upright(x, 1.64, z, 0.40, 0.78, 0.07 * (i % 3 - 1), "lantern")
+    for x, z, tex, w, h in [
+        (-4.3, -3.5, "stall", 1.52, 1.8),
+        (14.0, -3.45, "bicycle", 1.3, 0.95),
+        (38.7, -3.5, "stall", 1.12, 1.45),
+        (45.5, -2.7, "bicycle", 1.30, 0.98),
+        (40.1, -2.4, "planter", 0.65, 0.86),
+        (44.4, -2.6, "planter", 0.69, 0.92),
+        (4.1, -3.8, "planter", 0.68, 0.86),
+        (11.8, -3.7, "planter", 0.56, 0.75),
+    ]:
+        m.upright(x, 0.03, z, w, h, -0.21, tex)
+    # The northern riverbank recedes around a bend. Distant ridgelines stand behind it.
+    distant = random.Random(842)
+    for j in range(95):
+        z = distant.uniform(-62, -13)
+        for sign in (-1, 1):
+            x = bank(z, sign) + sign * distant.uniform(0.1, 2.1)
+            tree(m, x, z, distant.uniform(0.60, 2.0), distant.randrange(4))
+    for k, (z, base, colour) in enumerate(
+        [(-71, 8.0, "#97b2ac"), (-63, 6.0, "#90aaa1"), (-57, 4.2, "#88a497")]
+    ):
+        for x in range(-45, 100):
+
+            def peak(xx, k=k, base=base):
+                return (
+                    base
+                    + 2.4 * math.sin(xx * 0.12 + k)
+                    + 1.5 * math.sin(xx * 0.08 - 1.8 * k)
+                    + 0.35 * math.sin(xx * 0.54)
+                )
+
+            m.face(
+                [
+                    (x, peak(x), z),
+                    (x + 1, peak(x + 1), z),
+                    (x + 1, -0.2, z),
+                    (x, -0.2, z),
+                ],
+                colour,
+            )

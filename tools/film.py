@@ -1,4 +1,4 @@
-"""Offline perspective rendering of a folded-card taxi and twelve road-making gliders."""
+"""Offline perspective rendering of a folded-card taxi and a flock that assembles the landscape."""
 
 import argparse
 import json
@@ -9,12 +9,10 @@ from pathlib import Path
 
 import moderngl
 import numpy as np
+from flock import Flock, curve, shopfronts
 from model import (
-    TIMES,
     Mesh,
-    N,
     V,
-    airplane,
     car_x,
     scenery,
     smooth,
@@ -51,14 +49,20 @@ def camera(t):
     bridge = smooth(17.2, 21.8, t) - smooth(24.6, 28, t)
     x = car_x(t)
     target = V(
-        x + 0.13 + wide * 1.6 + follow * 0.65 - end * 2.15,
+        x + 0.13 + wide * 1.6 + follow * 1.15 - end * 2.55,
         tile_y(x) + 0.19 + opening * 0.47 + wide * 4.35 - follow * 3.37 - end * 0.36,
         0.95 - wide * 1.25 - end * 1.25,
     )
-    pitch = math.radians(58 - opening * 21 - wide * 3 + bridge * 6)
-    az = math.radians(20 + opening * 11 - follow * 8 - bridge * 35 + end * 8)
+    target[2] += curve(target[0])
+    pitch = math.radians(55 - opening * 24 - wide * 5 + bridge * 9)
+    closeup = smooth(11.0, 14.0, t) - smooth(17.6, 20, t)
+    pitch -= math.radians(5.5) * closeup + math.radians(12) * bridge
+    az = math.radians(
+        20 + opening * 11 - follow * 8 - bridge * 72 + end * 12 + closeup * 16
+    )
+    target[1] += 0.45 * closeup + 0.87 * bridge
     frame = (
-        10.0 - opening * 0.75 + wide * 18.0 - follow * 9.9 + bridge * 1.1 - end * 3.7
+        10.0 - opening * 0.75 + wide * 18.0 - follow * 9.9 + bridge * 3.0 - end * 3.7
     )
     fov = math.radians(28)
     distance = frame / (2 * math.tan(fov / 2) * 16 / 9)
@@ -70,31 +74,41 @@ def camera(t):
 
 VERTEX = """#version 330
 in vec3 pos, normal;
-in vec2 uv;
+in vec2 uv, localUV;
 in float front, back;
 uniform mat4 vp, light;
 out vec3 p,n;
-out vec2 texcoord;
+out vec2 texcoord, sheetUV;
 flat out vec2 layers;
 out vec4 shadowCoord;
+float bend(float x){return 1.65*sin(.187*x)-.68*sin(.326*x);}
+float slope(float x){return .30855*cos(.187*x)-.22168*cos(.326*x);}
+vec3 warped(vec3 a){return vec3(a.x,a.y,a.z+bend(a.x));}
 void main(){
-    p=pos; n=normal; texcoord=uv; layers=vec2(front,back);
-    shadowCoord=light*vec4(pos,1.0);
-    gl_Position=vp*vec4(pos,1.0);
+    p=warped(pos); n=normalize(vec3(normal.x-slope(pos.x)*normal.z,normal.yz)); texcoord=uv; sheetUV=localUV; layers=vec2(front,back);
+    shadowCoord=light*vec4(p,1.0);
+    gl_Position=vp*vec4(p,1.0);
 }"""
 FRAGMENT = """#version 330
 uniform sampler2DArray stock;
 uniform sampler2D shadows;
 uniform vec3 eye, sunlight;
+uniform vec2 asphalt;
 in vec3 p,n;
-in vec2 texcoord;
+in vec2 texcoord, sheetUV;
 flat in vec2 layers;
 in vec4 shadowCoord;
 out vec4 colour;
 void main(){
     float facing=dot(n,eye-p);
     vec3 norm=facing>=0.0?n:-n;
-    vec4 ink=texture(stock,vec3(texcoord,facing>=0.0?layers.x:layers.y));
+    vec4 ink=texture(stock,vec3(facing>=0.?texcoord:sheetUV,facing>=0.0?layers.x:layers.y));
+    if(facing>=0. && (layers.x==asphalt.x||layers.x==asphalt.y)){
+        float edge=min(min(sheetUV.x,1.-sheetUV.x),min(sheetUV.y,1.-sheetUV.y));
+        ink.rgb=mix(vec3(.77,.71,.53),ink.rgb,smoothstep(.002,.010,edge));
+        float crease=abs(abs(sheetUV.y-.5)-.50*(1.-sheetUV.x));
+        ink.rgb+=.028*(1.-smoothstep(.002,.014,crease));
+    }
     if(ink.a<0.48)discard;
     vec3 coord=shadowCoord.xyz/shadowCoord.w*.5+.5;
     float visible=0.0;
@@ -104,8 +118,8 @@ void main(){
         visible+=step(coord.z-bias,texture(shadows,coord.xy+vec2(i,j)*delta).r)/9.;
     if(any(lessThan(coord,vec3(0))) || any(greaterThan(coord,vec3(1))))visible=1.;
     float diffuse=max(0.,dot(norm,sunlight));
-    vec3 tone=vec3(.744,.756,.754)+vec3(.322,.295,.244)*diffuse;
-    tone*=mix(vec3(.78,.81,.79),vec3(1),visible);
+    vec3 tone=vec3(.72,.73,.72)+vec3(.40,.355,.28)*diffuse;
+    tone*=mix(vec3(.72,.76,.73),vec3(1),visible);
     colour=vec4(ink.rgb*tone,1.);
 }"""
 DEPTH_VERT = """#version 330
@@ -114,7 +128,10 @@ in vec2 uv;
 in float front;
 uniform mat4 light;
 out vec2 tc; flat out float layer;
-void main(){tc=uv;layer=front;gl_Position=light*vec4(pos,1);}"""
+float bend(float x){return 1.65*sin(.187*x)-.68*sin(.326*x);}
+float slope(float x){return .30855*cos(.187*x)-.22168*cos(.326*x);}
+vec3 warped(vec3 a){return vec3(a.x,a.y,a.z+bend(a.x));}
+void main(){tc=uv;layer=front;gl_Position=light*vec4(warped(pos),1);}"""
 DEPTH_FRAG = """#version 330
 uniform sampler2DArray stock;
 in vec2 tc;flat in float layer;
@@ -220,7 +237,7 @@ class Studio:
         g = self.g
         self.paint = g.program(vertex_shader=VERTEX, fragment_shader=FRAGMENT)
         self.cast = g.program(vertex_shader=DEPTH_VERT, fragment_shader=DEPTH_FRAG)
-        self.sun = unit(V(-0.82, 1, 0.48))
+        self.sun = unit(V(-0.89, 0.93, 0.50))
         self.paint["sunlight"].value = tuple(self.sun)
         self.paint["stock"].value = 0
         self.paint["shadows"].value = 1
@@ -228,11 +245,12 @@ class Studio:
         self.stock = make_stock()
         static = Mesh(self.stock)
         scenery(static)
-        self.landed = []
-        for i in range(N):
-            sheet = Mesh(self.stock)
-            airplane(sheet, i, TIMES[i] + 0.1)
-            self.landed.append(sheet.data())
+        self.flock = Flock(self.stock)
+        for a, b, w in self.flock.trunks:
+            static.beam(a, b, w, w * 0.86, "bark")
+        for x, z, w, h, _, _ in shopfronts():
+            static.box(x, 0, z - 1.28, w - 0.04, h, 2.48, "#a78c70", side="brick")
+            static.box(x, h, z - 1.23, w + 0.12, 0.10, 2.56, "bone")
         self.dynamic(11.0)
         array = np.stack(self.stock.layers)
         self.textures = g.texture_array(
@@ -242,8 +260,10 @@ class Studio:
         self.textures.filter = (moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR)
         self.textures.repeat_x = False
         self.textures.repeat_y = False
-        self.fixed = g.buffer(static.data().tobytes())
-        self.moving = g.buffer(reserve=512 * 1024, dynamic=True)
+        self.paint["asphalt"].value = (self.stock["pavement"], self.stock["crossing"])
+        fixed = static.data()
+        self.fixed = g.buffer(np.column_stack((fixed, fixed[:, 6:8])).tobytes())
+        self.moving = g.buffer(reserve=3 * 1024 * 1024, dynamic=True)
         self.arr = []
         for buf in [self.fixed, self.moving]:
             self.arr.append(
@@ -253,17 +273,18 @@ class Studio:
                         [
                             (
                                 buf,
-                                "3f 3f 2f 1f 1f",
+                                "3f 3f 2f 1f 1f 2f",
                                 "pos",
                                 "normal",
                                 "uv",
                                 "front",
                                 "back",
+                                "localUV",
                             )
                         ],
                     ),
                     g.vertex_array(
-                        self.cast, [(buf, "3f 12x 2f 1f 4x", "pos", "uv", "front")]
+                        self.cast, [(buf, "3f 12x 2f 1f 12x", "pos", "uv", "front")]
                     ),
                 )
             )
@@ -303,7 +324,7 @@ class Studio:
         self.labels = []
         for label in [
             "台北 101　・　紙車展開圖",
-            "台北　・　紙飛機鋪路",
+            "台北　・　紙翼拼城",
             "中正橋　・　跨越新店溪",
             "永和　・　世界豆漿大王",
         ]:
@@ -331,14 +352,8 @@ class Studio:
         pivot = np.array([x, (rear + front) * 0.5 + 0.045])
         cab[:, :2] = (cab[:, :2] - pivot) @ basis.T + pivot
         cab[:, 3:5] = cab[:, 3:5] @ basis.T
-        m = Mesh(self.stock)
-        fixed = []
-        for i, when in enumerate(TIMES):
-            if t >= when:
-                fixed.append(self.landed[i])
-            elif t >= when - 3.45:
-                airplane(m, i, t)
-        return np.concatenate([cab, *([m.data()] if m.rows else []), *fixed])
+        cab = np.column_stack((cab, cab[:, 6:8]))
+        return np.concatenate([cab, *self.flock.frame(t)])
 
     def frame(self, t):
         g = self.g
@@ -368,7 +383,9 @@ class Studio:
         g.copy_framebuffer(self.resolve, self.msaa)
         self.fb.use()
         g.disable(moderngl.DEPTH_TEST)
-        self.lens["aperture"].value = 0.45 + 0.55 * smooth(6.5, 9.2, t)
+        self.lens["aperture"].value = (
+            0.40 + 0.55 * smooth(6.5, 9.2, t) - 0.59 * smooth(26, 30, t)
+        )
         self.focus_texture.use(2)
         self.quad.render(vertices=3)
         im = Image.frombytes(
