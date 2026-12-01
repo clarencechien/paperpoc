@@ -41,7 +41,7 @@ for (let i = 0; i < 8; i++) {
     note(t + [0.06, 0.95, 1.67][j], n, [0.37, 0.24, 0.34][j]),
   );
 }
-for (const [i, t] of [1.15, 2.62, 3.87, 5.95, 7.05, 7.82, 8.78, 18.48, 24.28, 29.72].entries())
+for (const [i, t] of [1.55, 3.70, 4.92, 5.95, 6.65, 9.41, 11.89, 13.48, 15.08, 16.67, 18.27, 19.87, 21.46, 23.06, 24.65, 26.25, 27.97].entries())
   mix(synthFlap({ size: 0.55, seed: i + 19, sr }), t, 0.027);
 const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0.01),
   buf = Buffer.alloc(44 + out.length * 2);

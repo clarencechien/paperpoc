@@ -2,24 +2,27 @@
 
 [開啟 GitHub Pages 播放頁](https://clarencechien.github.io/paperpoc/)　·　[下載 720p MP4](./taipei-yonghe.mp4)　·　[下載 1080p MP4](./taipei-yonghe-1080.mp4)
 
-紙飛機從天上飛入，機翼攤成印著雙北街網的摺頁，摺頁翻成街景前緣。金黃方紙摺出一部計程車，從台北 101 行經中正橋，停在永和橋頭的世界豆漿大王。梅花剪紙、燕子、花窗與燈籠使用刻空、疊紙和多色套印呈現。
+一張印有車頂、擋風玻璃、車門和輪胎的平面展開圖，沿摺線合成台灣小黃。十二架紙飛機從空中抵達，在前輪駛近之前各自攤成一片路。斜俯視鏡頭從台北 101 跟車出發，看著紙路跨過中正橋，最後停在永和橋頭的世界豆漿大王。機翼印上梅花，街屋帶有花窗、騎樓、紅燈籠和遮雨棚。
 
-影片長 32 秒。播放頁預設使用 720p H.264 與 AAC、固定 30 fps；可切換 1080p、全螢幕，或點選片段。影片已預先算繪並將索引放在檔案開頭。網站以靜態檔案提供，播放時只解碼使用者選擇的影片。
+影片長 32 秒，預先算繪成每秒 30 格的 H.264 與 AAC 影片。播放頁預設 720p，可切換原生算繪的 1080p、全螢幕或跳至指定片段。MP4 索引置於檔首，播放器只載入所選畫質。
 
 ## 路線
 
-根據 OpenStreetMap 有向道路網，片中路線約 6.9 公里。由信義路五段出發，經基隆路二段、和平東路、和平西路與重慶南路三段，從中正橋北端向南跨越新店溪，抵達永和路二段。可檢查[座標與授權](./data/README.md)及[原始行車線](./data/taipei.geojson)。
+根據 OpenStreetMap 有向道路網，片中路線約 6.9 公里。右下角的小地圖採北朝上，呈現實際行車線。紙雕舞台壓縮了街廓長度及彎道。由信義路五段出發，經基隆路二段、和平東路、和平西路與重慶南路三段，從中正橋北端向南跨越新店溪，抵達永和路二段。可檢查[座標與授權](./data/README.md)及[原始行車線](./data/taipei.geojson)。
 
 ## 重製影片
 
-紙藝鏡頭和摺紙面片在 tools/film.py 內。紙張纖維、氈音鋼琴和翻紙聲使用 [Shikhar 的 Papercraft](https://github.com/xikhar/papercraft/tree/30e9aaff8aa244e2237f3ea8921952dcd2e8cda8)。套件的 MIT 授權在 vendor/papercraft/LICENSE。需要 Python 3、Pycairo、Noto CJK 字型與 FFmpeg。重製音軌另需 Node.js。
+本作依照 [Shikhar 的 Papercraft 技能](https://github.com/xikhar/papercraft/tree/30e9aaff8aa244e2237f3ea8921952dcd2e8cda8/skills/papercraft) 的卡紙切邊、鉸鏈摺面、消光紙材和斜俯視微縮攝影規範製作。紙面纖維取自套件的 paperSheet，氈音鋼琴與摺紙聲直接呼叫套件音效函式。車身展開圖、飛機摺線與場景模型寫在 [model.py](./tools/model.py)，印刷圖案在 [prints.py](./tools/prints.py)，[film.py](./tools/film.py) 負責離線 3D 攝影、陰影、景深和封裝。上游 MIT 授權收錄在 vendor/papercraft/LICENSE。
+
+使用支援 EGL 和桌面 OpenGL 3.3 的 Linux 環境（可用 Mesa llvmpipe）、Python 3.10 以上、Noto Serif CJK 字型和 FFmpeg。重製音軌及執行下列本機播放伺服器需 Node.js。
 
 ```sh
+python3 -m pip install moderngl glcontext numpy Pillow
 node tools/score.mjs /tmp/paper-score.wav
 ffmpeg -y -i /tmp/paper-score.wav -c:a aac -b:a 96k score.m4a
 python3 tools/render.py --width 1280 --output taipei-yonghe.mp4
 python3 tools/render.py --width 1920 --output taipei-yonghe-1080.mp4
-python3 -m http.server 3123 --bind 127.0.0.1
+npx --yes http-server@14.1.1 . -a 127.0.0.1 -p 3123 -c-1
 ```
 
-本機開啟 http://localhost:3123 。若要打包成不需網路的單檔，執行 `python3 tools/standalone.py`，再開啟產出的 paper-film-offline.html。
+本機開啟 http://127.0.0.1:3123/ 。伺服器支援 HTTP Range，可直接跳至影片中段及在同一時間點切換畫質。若要打包成不需網路的單檔，執行 `python3 tools/standalone.py`，再開啟產出的 paper-film-offline.html。
