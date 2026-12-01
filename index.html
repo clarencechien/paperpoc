@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#174d49" />
     <meta
       name="description"
-      content="一張展開圖摺成小黃，紙飛機群在車前交錯拼成道路與街景。從台北 101 經中正橋開到永和的斜俯視紙雕短片。"
+      content="黑白街景線稿鋪在紙上，飛來的紙飛機展開，摺成立體的台北街屋、中正橋與道路。從台北 101 經中正橋開到永和的斜俯視紙雕短片。"
     />
     <title>紙上歸途｜台北 101 經中正橋到永和</title>
     <style>
@@ -212,11 +212,11 @@
       </header>
       <video
         id="film"
-        src="./taipei-yonghe.mp4?v=theatre5"
+        src="./taipei-yonghe.mp4?v=popup6"
         controls
         playsinline
         preload="none"
-        poster="./poster.jpg?v=theatre5"
+        poster="./poster.jpg?v=popup6"
         aria-label="紙上歸途，從台北 101 經中正橋開車到永和的紙藝動畫"
       >
         可直接下載下方的 MP4 影片。
@@ -224,36 +224,44 @@
       <div class="toolbar" id="tools" hidden>
         <nav aria-label="跳至片段">
           <button data-time="0">展開圖摺車</button
-          ><button data-time="6.3">信義街口</button
-          ><button data-time="15.2">中正橋</button
-          ><button data-time="25.6">永和</button>
+          ><button data-time="4.5">信義街口</button
+          ><button data-time="11.8">中正橋</button
+          ><button data-time="22.8">永和</button>
         </nav>
         <label class="quality"
           >畫質
           <select id="quality">
-            <option value="./taipei-yonghe.mp4?v=theatre5">720p</option>
-            <option id="light" value="./taipei-yonghe-540.mp4?v=theatre5">
+            <option value="./taipei-yonghe.mp4?v=popup6">720p</option>
+            <option id="light" value="./taipei-yonghe-540.mp4?v=popup6">
               540p（省流量）
             </option>
-            <option value="./taipei-yonghe-1080.mp4?v=theatre5">1080p</option>
+            <option value="./taipei-yonghe-1080.mp4?v=popup6">1080p</option>
           </select></label
         >
       </div>
       <p class="error" id="message" role="status"></p>
       <div class="info">
         <p>
-          小黃從展開圖摺起。紙飛機一路拼出信義街口的花窗、中正橋的橋拱與永和豆漿店的招牌。<br />從台北
+          每幕從鉛筆線稿開始。小黃的印刷展開圖先摺起，機群再把屋牆、騎樓、河面和橋拱一片片搭到紙上。<br />從台北
           101 出發，經和平東西路、重慶南路與中正橋，到永和路二段。地圖取自
           OpenStreetMap，沿途約 6.9 公里。
         </p>
         <div class="sources">
-          <a id="download" href="./taipei-yonghe.mp4?v=theatre5" download
+          <a id="download" href="./taipei-yonghe.mp4?v=popup6" download
             >下載影片</a
           ><a href="https://www.openstreetmap.org/way/1213996834"
             >在 OSM 看中正橋</a
           ><a href="https://github.com/clarencechien/paperpoc">原始碼</a>
         </div>
       </div>
+      <details id="assembly">
+        <summary>看線稿、拼裝與完成畫面</summary>
+        <div class="storyboards">
+          <a href="./data/atelier/xinyi-proof.jpg"><img loading="lazy" decoding="async" width="480" height="270" src="./data/atelier/xinyi-small.jpg" alt="信義街口與台北 101的黑白線稿、拼裝途中及完成畫面"><span>信義街口與台北 101</span></a>
+          <a href="./data/atelier/bridge-proof.jpg"><img loading="lazy" decoding="async" width="480" height="270" src="./data/atelier/bridge-small.jpg" alt="新店溪與中正橋的黑白線稿、拼裝途中及完成畫面"><span>新店溪與中正橋</span></a>
+          <a href="./data/atelier/yonghe-proof.jpg"><img loading="lazy" decoding="async" width="480" height="270" src="./data/atelier/yonghe-small.jpg" alt="永和豆漿店的黑白線稿、拼裝途中及完成畫面"><span>永和豆漿店</span></a>
+        </div>
+      </details>
       <details id="storyboards">
         <summary>三張分鏡參考圖</summary>
         <div class="storyboards">
@@ -296,8 +304,8 @@
         note = document.getElementById("message");
       const chapters = [...document.querySelectorAll("[data-time]")];
       function openLinkedStoryboards() {
-        if (location.hash === "#storyboards")
-          document.getElementById("storyboards").open = true;
+        if (["#storyboards", "#assembly"].includes(location.hash))
+          document.getElementById(location.hash.slice(1)).open = true;
       }
       openLinkedStoryboards();
       window.addEventListener("hashchange", openLinkedStoryboards);
@@ -317,8 +325,9 @@
         document.getElementById("download").href = light.value;
         showFrameRate();
       }
+      const linkedChapter = {bridge: 11.8, yonghe: 22.8, xinyi: 4.5}[new URLSearchParams(location.search).get("scene")];
+      let resume = typeof linkedChapter === "number" ? { time: linkedChapter, playing: false } : null;
       video.preload = "metadata";
-      let resume = null;
       function start() {
         video.play().catch(() => {
           note.textContent = "請按播放器的播放鍵繼續。";

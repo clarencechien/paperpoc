@@ -587,7 +587,7 @@ class Renderer:
         return im
 
 
-def encode(renderer, outputs):
+def encode(renderer, outputs, keyframes="6.3,15.2,25.6"):
     w, h = renderer.size
     cmd = [
         "ffmpeg",
@@ -639,7 +639,7 @@ def encode(renderer, outputs):
             "-g",
             "240",
             "-force_key_frames",
-            "6.3,15.2,25.6",
+            keyframes,
             "-c:a",
             "copy",
             "-movflags",
@@ -656,7 +656,7 @@ def encode(renderer, outputs):
             raise RuntimeError("Film encode failed")
 
 
-def encode_light(folder):
+def encode_light(folder, keyframes="6.3,15.2,25.6"):
     subprocess.run(
         [
             "ffmpeg",
@@ -686,7 +686,7 @@ def encode_light(folder):
             "-g",
             "120",
             "-force_key_frames",
-            "6.3,15.2,25.6",
+            keyframes,
             "-c:a",
             "copy",
             "-movflags",

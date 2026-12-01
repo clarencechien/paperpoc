@@ -2,9 +2,9 @@
 
 [開啟 GitHub Pages 播放頁](https://clarencechien.github.io/paperpoc/)　·　[下載 720p MP4](./taipei-yonghe.mp4)　·　[下載 1080p MP4](./taipei-yonghe-1080.mp4)
 
-紙模型小黃沿著展開圖的摺線立起，從台北 101 開往永和。紙飛機群攜帶各自的印刷區塊，合上信義街屋的窗面、橋面的標線、中正橋的拱肋和永和豆漿店的招牌。
+每一幕從平放的黑白鉛筆線稿開始。機群飛抵後沿摺線展翼，以各自的紙片組出牆面、屋頂、陽台、騎樓、車道、河面、橋墩及兩道橋拱。十三架小紙飛機先拼出小黃的平面車模印刷稿，接著車門、擋風玻璃、引擎蓋與車尾共用鉸鏈摺起。全片以三維座標、深度測試與移動光影逐格算繪。
 
-本版先用 ImageGen 製作三張紙雕分鏡，再直接採用同一張畫面的紙紋與切邊製作 2.5D 紙劇場。可在播放頁展開分鏡，或查看[信義街口](./data/storybook/xinyi.jpg)、[中正橋](./data/storybook/bridge.jpg)和[永和](./data/storybook/yonghe.jpg)。場景是藝術化的紙雕模型。
+播放頁可以直接跳到[中正橋](https://clarencechien.github.io/paperpoc/?scene=bridge)或[永和](https://clarencechien.github.io/paperpoc/?scene=yonghe)，也可[展開三幕的鉛筆稿、拼裝與完成畫面](https://clarencechien.github.io/paperpoc/#assembly)。街景是按行程取景的縮尺紙模型。店面、瓦頂、樹冠與小黃使用 ImageGen 製作的模型攝影風格圖材。側牆另使用 [ambientCG / CC0Textures 的 Bricks25 實拍磚紋](https://ambientcg.com/view?id=Bricks025)，採用 [scikit-image 發布的 CC0 版本](https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py)。
 
 全片 32 秒。兩種畫質共用 1,920 個逐格算繪的來源畫格，各自編成 60 fps 的 H.264 / AAC 串流。播放頁預設 720p，可切換 1080p、全螢幕或章節。另提供 540p、30 fps 省流量版；瀏覽器回報省流量模式或 2G／3G 連線 時會先選用這一版。MP4 的索引置於檔首。
 
@@ -14,7 +14,9 @@
 
 ## 重製影片
 
-本作依照 [Shikhar 的 Papercraft 技能](https://github.com/xikhar/papercraft/tree/30e9aaff8aa244e2237f3ea8921952dcd2e8cda8/skills/papercraft) 的卡紙切邊、鉸鏈摺面、消光紙材和斜俯視微縮攝影規範製作。紙面纖維取自套件的 paperSheet，氈音鋼琴與摺紙聲直接呼叫套件音效函式。[model.py](./tools/model.py) 提供立體摺車鉸鏈，[flock.py](./tools/flock.py) 提供連續展翼的紙飛機摺線。[scenes.py](./tools/scenes.py) 定義分鏡、拼片位置與飛行時序。[storybook.py](./tools/storybook.py) 為車身各面定位印刷圖、逐格合成機群、輪轂、河面、蒸氣與橋欄遮擋，並將未壓縮畫格分流至兩個編碼器。上游 MIT 授權收錄在 vendor/papercraft/LICENSE。
+本作採用 [Shikhar 的 Papercraft 技能](https://github.com/xikhar/papercraft/tree/30e9aaff8aa244e2237f3ea8921952dcd2e8cda8/skills/papercraft) 的薄卡紙切邊、插片樹冠、鉸鏈、消光材質與斜俯視微縮攝影規範。紙纖維取自 paperSheet，鋼琴與摺紙聲由上游音效函式產生。授權收錄在 vendor/papercraft/LICENSE。
+
+[paper_city.py](./tools/paper_city.py) 描述每個模型各面的三維切片、照片印紋及接合位置。[pop_up.py](./tools/pop_up.py) 將建成的模型投影到水平紙面，從輪廓、影調和排線產生鉛筆稿；同一個模型的各面沿用 [flock.py](./tools/flock.py) 的連續紙飛機摺線。每張卡片對位、立起後遮住對應底稿。雙拱、橋面、橋墩與水面分別佔有不同高度，影子投射到實際的接收面。小黃使用 [model.py](./tools/model.py) 的連動摺紙車模。[圖材與出處](./data/atelier/README.md)
 
 使用支援 EGL 和桌面 OpenGL 3.3 的 Linux 環境（可用 Mesa llvmpipe）、Python 3.10 以上、Noto Serif CJK 字型和 FFmpeg。重製音軌及執行下列本機播放伺服器需 Node.js。
 
