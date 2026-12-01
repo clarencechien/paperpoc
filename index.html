@@ -1,5 +1,278 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>紙上歸途｜從台北 101 到永和</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#283936;color:#fff6e3;font:16px system-ui,sans-serif;display:grid;min-height:100svh;place-content:center}main{width:min(100vw,177.77svh)}#stage{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden}canvas{display:block;width:100%;height:100%}#bar{display:flex;align-items:center;gap:12px;padding:8px 14px}button{font:inherit;color:inherit;background:none;border:1px solid #a3a99c;border-radius:4px;padding:4px 12px;cursor:pointer}input{flex:1;accent-color:#e4b965;min-width:0}#time{font-variant-numeric:tabular-nums}body:has(#bar) main{max-width:calc((100svh - 48px)*1.7778)}body.capture:has(#bar) main{max-width:100vw}body.capture #bar{display:none}
-</style><script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script></head>
-<body><main><div id="stage"><canvas id="film" aria-label="黃色紙雕計程車從台北 101 經福和橋抵達永和"></canvas></div><div id="bar"><button id="play">播放</button><input id="seek" aria-label="播放進度" type="range" min="0" max="24" step=".01" value="0"><span id="time">0:00 / 0:24</span></div><audio id="music" preload="auto" src="score.m4a"></audio></main><script type="module" src="./scene.js"></script></body></html>
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#174d49" />
+    <meta
+      name="description"
+      content="紙飛機展開成雙北街圖，摺紙計程車從台北 101 經中正橋抵達永和。32 秒台灣紙藝動畫。"
+    />
+    <title>紙上歸途｜台北 101 經中正橋到永和</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #1c4945;
+        --line: #c4bcaa;
+        --red: #a34232;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        border-top: 6px solid var(--ink);
+        background: #f5efdf;
+        color: var(--ink);
+        font-family: system-ui, "Noto Sans CJK TC", sans-serif;
+      }
+      main {
+        width: min(100% - 48px, 1100px);
+        margin: 0 auto 42px;
+      }
+      header {
+        padding: clamp(24px, 5vh, 52px) 0 20px;
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      h1 {
+        font:
+          800 clamp(37px, 6vw, 66px) / 1.1 "Noto Serif CJK TC",
+          "Songti TC",
+          serif;
+        letter-spacing: 0.085em;
+        margin: 0;
+      }
+      header p {
+        margin: 8px 0 0;
+        font-size: clamp(15px, 2vw, 20px);
+      }
+      header small {
+        font:
+          600 14px ui-monospace,
+          monospace;
+        white-space: nowrap;
+        letter-spacing: 0.06em;
+      }
+      video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16/9;
+        background: #244e4d;
+        object-fit: contain;
+        border-radius: 2px;
+      }
+      button,
+      select,
+      a {
+        font: inherit;
+      }
+      button,
+      select {
+        background: #fff9ea;
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        padding: 8px 12px;
+        cursor: pointer;
+      }
+      button:hover,
+      button[aria-current="true"] {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: #fff9e6;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      a:focus-visible {
+        outline: 3px solid var(--red);
+        outline-offset: 2px;
+      }
+      .toolbar {
+        margin: 14px 0 24px;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .quality {
+        margin-inline-start: auto;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      a {
+        color: var(--ink);
+        text-underline-offset: 4px;
+      }
+      .info {
+        border-top: 1px solid var(--line);
+        padding: 16px 0;
+        display: flex;
+        gap: 16px;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .info p {
+        margin: 0;
+        line-height: 1.7;
+      }
+      .sources {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      .error {
+        color: var(--red);
+      }
+      @media (max-width: 680px) {
+        main {
+          width: calc(100% - 24px);
+        }
+        header {
+          align-items: start;
+        }
+        header small {
+          padding-top: 4px;
+          font-size: 12px;
+        }
+        .quality {
+          margin: 4px 0 0;
+        }
+        .info {
+          display: block;
+        }
+        .sources {
+          margin-top: 12px;
+        }
+        .toolbar {
+          align-items: start;
+          flex-direction: column;
+        }
+        button,
+        select {
+          min-height: 42px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>紙上歸途</h1>
+          <p>台北 101　經中正橋　到永和</p>
+        </div>
+        <small>32 秒 · 30 fps</small>
+      </header>
+      <video
+        id="film"
+        src="./taipei-yonghe.mp4"
+        controls
+        playsinline
+        preload="metadata"
+        poster="./poster.jpg"
+        aria-label="紙上歸途，從台北 101 經中正橋開車到永和的紙藝動畫"
+      >
+        可直接下載下方的 MP4 影片。
+      </video>
+      <div class="toolbar" id="tools" hidden>
+        <nav aria-label="跳至片段">
+          <button data-time="0">紙飛機</button
+          ><button data-time="6.6">摺出計程車</button
+          ><button data-time="11.4">行車地圖</button
+          ><button data-time="18.3">中正橋</button
+          ><button data-time="24.1">永和</button>
+        </nav>
+        <label class="quality"
+          >畫質
+          <select id="quality">
+            <option value="./taipei-yonghe.mp4">720p</option>
+            <option value="./taipei-yonghe-1080.mp4">1080p</option>
+          </select></label
+        >
+      </div>
+      <p class="error" id="message" role="status"></p>
+      <div class="info">
+        <p>
+          沿信義路、基隆路與和平東西路，接重慶南路過中正橋，抵達永和路二段。<br />地圖取自
+          OpenStreetMap，沿途約 6.9 公里。
+        </p>
+        <div class="sources">
+          <a id="download" href="./taipei-yonghe.mp4" download>下載影片</a
+          ><a href="https://www.openstreetmap.org/way/1213996834"
+            >在 OSM 看中正橋</a
+          ><a href="https://github.com/clarencechien/paperpoc">原始碼</a>
+        </div>
+      </div>
+    </main>
+    <script>
+      const video = document.getElementById("film"),
+        menu = document.getElementById("quality"),
+        note = document.getElementById("message");
+      const chapters = [...document.querySelectorAll("[data-time]")];
+      document.getElementById("tools").hidden = false;
+      let resume = null;
+      function start() {
+        video.play().catch(() => {
+          note.textContent = "請按播放器的播放鍵繼續。";
+        });
+      }
+      chapters.forEach((btn) =>
+        btn.addEventListener("click", () => {
+          const t = Number(btn.dataset.time);
+          if (resume || video.readyState === 0)
+            resume = { time: t, playing: true };
+          else {
+            video.currentTime = t;
+            start();
+          }
+        }),
+      );
+      video.addEventListener("timeupdate", () => {
+        const current = chapters
+          .filter((b) => Number(b.dataset.time) <= video.currentTime)
+          .pop();
+        chapters.forEach((b) =>
+          b.setAttribute("aria-current", String(b === current)),
+        );
+      });
+      menu.addEventListener("change", () => {
+        resume = resume || {
+          time: video.currentTime,
+          playing: !video.paused && !video.ended,
+        };
+        note.textContent = "";
+        video.src = menu.value;
+        document.getElementById("download").href = menu.value;
+        video.load();
+      });
+      video.addEventListener("loadedmetadata", () => {
+        if (resume) {
+          const state = resume;
+          resume = null;
+          video.currentTime = Math.min(state.time, video.duration);
+          if (state.playing) start();
+        }
+      });
+      video.addEventListener("playing", () => (note.textContent = ""));
+      video.addEventListener(
+        "error",
+        () =>
+          (note.textContent = "目前無法播放這個檔案，可切換畫質或下載影片。"),
+      );
+    </script>
+  </body>
+</html>

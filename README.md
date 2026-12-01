@@ -1,32 +1,25 @@
 # 紙上歸途
 
-一輛黃色紙雕計程車從台北 101 腳下出發，經福和橋跨過新店溪，停在永和巷口的豆漿店前。24 秒的微縮場景將街廓、橋長和行車時間按敘事比例縮短。
+[開啟 GitHub Pages 播放頁](https://clarencechien.github.io/paperpoc/)　·　[下載 720p MP4](./taipei-yonghe.mp4)　·　[下載 1080p MP4](./taipei-yonghe-1080.mp4)
 
-## 觀看
+紙飛機從天上飛入，機翼攤成印著雙北街網的摺頁，摺頁翻成街景前緣。金黃方紙摺出一部計程車，從台北 101 行經中正橋，停在永和橋頭的世界豆漿大王。梅花剪紙、燕子、花窗與燈籠使用刻空、疊紙和多色套印呈現。
 
-直接播放 [720p 影片](taipei-yonghe.mp4)，內含原創氈音鋼琴配樂及紙張翻折聲。
+影片長 32 秒。播放頁預設使用 720p H.264 與 AAC、固定 30 fps；可切換 1080p、全螢幕，或點選片段。影片已預先算繪並將索引放在檔案開頭。網站以靜態檔案提供，播放時只解碼使用者選擇的影片。
 
-下載 [單檔互動版](taipei-yonghe.html)，用支援 WebGL 2 的瀏覽器開啟即可離線觀看。按「播放」開始，或拖曳進度列查看單格畫面。
+## 路線
 
-開發時也可在專案目錄執行以下指令，再開啟 http://localhost:3123 。
+根據 OpenStreetMap 有向道路網，片中路線約 6.9 公里。由信義路五段出發，經基隆路二段、和平東路、和平西路與重慶南路三段，從中正橋北端向南跨越新店溪，抵達永和路二段。可檢查[座標與授權](./data/README.md)及[原始行車線](./data/taipei.geojson)。
 
-```sh
-python -m http.server 3123 --bind 127.0.0.1
-```
+## 重製影片
 
-## 重製
-
-`scene.js` 建構八節塔身、橋面與橋墩、河岸、街屋、車輛和豆漿店。地標、紙張纖維、中文招牌和招牌上的字均由程式產生。若要修改配樂，可用 Node.js 和 FFmpeg 重新產生音軌。
+紙藝鏡頭和摺紙面片在 tools/film.py 內。紙張纖維、氈音鋼琴和翻紙聲使用 [Shikhar 的 Papercraft](https://github.com/xikhar/papercraft/tree/30e9aaff8aa244e2237f3ea8921952dcd2e8cda8)。套件的 MIT 授權在 vendor/papercraft/LICENSE。需要 Python 3、Pycairo、Noto CJK 字型與 FFmpeg。重製音軌另需 Node.js。
 
 ```sh
-node tools/score.mjs score.wav
-ffmpeg -y -i score.wav -c:a aac -b:a 112k score.m4a
+node tools/score.mjs /tmp/paper-score.wav
+ffmpeg -y -i /tmp/paper-score.wav -c:a aac -b:a 96k score.m4a
+python3 tools/render.py --width 1280 --output taipei-yonghe.mp4
+python3 tools/render.py --width 1920 --output taipei-yonghe-1080.mp4
+python3 -m http.server 3123 --bind 127.0.0.1
 ```
 
-啟動上述本機伺服器後，可在另一個終端機執行 `python tools/render.py`，以 1280 × 720、24 fps 重新輸出 MP4。需要 Python 的 playwright 套件、Chromium 和 FFmpeg。
-
-安裝 esbuild 命令列工具後，可執行 `python tools/standalone.py` 將修改後的場景與配樂重新打包成單檔 HTML。
-
-## 紙雕工具
-
-採用 [Shikhar 的 Papercraft](https://github.com/xikhar/papercraft/tree/30e9aaff8aa244e2237f3ea8921952dcd2e8cda8)，使用其程序紙紋、行車速度曲線、攝影機運動、氈音鋼琴與翻紙聲合成器。3D 算繪採用 Three.js r180。兩套工具均依 MIT 授權使用，授權文字隨附於 vendor 目錄。
+本機開啟 http://localhost:3123 。若要打包成不需網路的單檔，執行 `python3 tools/standalone.py`，再開啟產出的 paper-film-offline.html。

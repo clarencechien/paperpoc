@@ -1,25 +1,21 @@
-"""Bundle the scene and its soundtrack into one offline HTML file using esbuild."""
+"""Create a self-contained native video player for offline viewing."""
+
 import argparse
 import base64
-import subprocess
 from pathlib import Path
 
-root = Path(__file__).resolve().parent.parent
+root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
-parser.add_argument('--esbuild', default='esbuild', help='Path to the esbuild executable')
+parser.add_argument("--output", type=Path, default=Path("paper-film-offline.html"))
 args = parser.parse_args()
-bundle = subprocess.run(
-    [args.esbuild, 'scene.js', '--bundle', '--minify', '--format=iife',
-     '--alias:three=./vendor/three/three.module.min.js', '--legal-comments=inline'],
-    capture_output=True, check=True, text=True, cwd=root,
-).stdout.replace('</script', '<\\/script')
-licenses = '\n'.join((root / 'vendor' / name / 'LICENSE').read_text() for name in ['papercraft', 'three'])
-audio = base64.b64encode((root / 'score.m4a').read_bytes()).decode()
-page = (root / 'index.html').read_text()
-start = page.index('<script type="importmap">')
-end = page.index('</script>', start) + len('</script>')
-page = page[:start] + page[end:]
-page = page.replace('src="score.m4a"', f'src="data:audio/mp4;base64,{audio}"')
-page = page.replace('<script type="module" src="./scene.js"></script>',
-                    f'<!--\n{licenses}\n-->\n<script>{bundle}</script>')
-(root / 'taipei-yonghe.html').write_text(page)
+mp4 = base64.b64encode((root / "taipei-yonghe.mp4").read_bytes()).decode("ascii")
+args.output.write_text(
+    '<!doctype html><html lang="zh-Hant"><meta charset="utf-8">'
+    '<meta name="viewport" content="width=device-width,initial-scale=1">'
+    "<title>紙上歸途</title><style>body{margin:0;background:#173b3a;height:100svh;"
+    "display:grid;place-items:center}video{width:100%;max-height:100svh}</style>"
+    '<video controls playsinline aria-label="紙上歸途" src="data:video/mp4;base64,'
+    + mp4
+    + '"></video></html>',
+    encoding="utf-8",
+)

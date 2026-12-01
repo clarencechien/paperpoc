@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { synthFeltPiano } from "../vendor/papercraft/paper-music.js";
 import { synthFlap } from "../vendor/papercraft/paper-sound.js";
 const sr = 32000,
-  duration = 24,
+  duration = 32,
   out = new Float32Array(sr * duration),
   cache = new Map();
 function mix(pcm, t, amp) {
@@ -34,14 +34,14 @@ const bass = [48, 53, 50, 55, 52, 53, 55, 48],
     [64, 62, 60],
   ];
 for (let i = 0; i < 8; i++) {
-  const t = 0.28 + i * 2.86;
+  const t = 0.28 + i * 3.88;
   note(t, bass[i], 0.27);
   note(t + 0.48, bass[i] + 7, 0.16);
   melody[i].forEach((n, j) =>
     note(t + [0.06, 0.95, 1.67][j], n, [0.37, 0.24, 0.34][j]),
   );
 }
-for (const [i, t] of [2.35, 4.6, 7.75, 9.25, 16.72, 17.58, 18.42].entries())
+for (const [i, t] of [1.15, 2.62, 3.87, 5.95, 7.05, 7.82, 8.78, 18.48, 24.28, 29.72].entries())
   mix(synthFlap({ size: 0.55, seed: i + 19, sr }), t, 0.027);
 const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0.01),
   buf = Buffer.alloc(44 + out.length * 2);
