@@ -42,10 +42,10 @@ for (let i = 0; i < 8; i++) {
   );
 }
 // A few close creases on the net, then overlapping rustles as the flocks pass.
-for (const [i, t] of [1.55, 3.7, 4.92, 5.95, 6.65].entries())
+for (const [i, t] of [1.15, 2.68, 3.64, 4.55, 5.22].entries())
   mix(synthFlap({ size: 0.55, seed: 19 + i, sr }), t, 0.027);
 for (const [i, t] of [
-  7.8, 9.46, 11.81, 13.15, 15.06, 17.72, 19.3, 21.65, 24.16, 26.44, 28.76,
+  7.05, 8.82, 10.45, 12.25, 15.44, 17.32, 19.05, 21.4, 22.55, 26.44, 28.76,
   30.15,
 ].entries()) {
   for (let j = 0; j < 3; j++) {

@@ -84,7 +84,7 @@ class Mesh:
         return np.asarray(self.rows, dtype="f4")
 
 
-def taxi(m, x, y, z, t):
+def taxi(m, x, y, z, t, rear_glass="glass"):
     # Roof is the root of the flat net. Both complete printed sides fold about its long edges.
     ang = math.pi / 2 * smooth(1.3, 4.25, t)
     rise = max(0.036, 1.29 * math.sin(ang) + 0.018)
@@ -120,7 +120,7 @@ def taxi(m, x, y, z, t):
         face = h + math.pi / 2 * smooth(4.95, 6.40, t)
         p = O + start * vx
         for length, a, tex in [
-            (glassLen, g, "glass"),
+            (glassLen, g, "glass" if side == 1 else rear_glass),
             (bonnet, h, "hood" if side == 1 else "trunk"),
             (0.455, face, "bumper" if side == 1 else "tail"),
         ]:

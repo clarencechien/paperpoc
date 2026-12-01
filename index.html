@@ -137,6 +137,39 @@
       .error {
         color: var(--red);
       }
+      details {
+        border-top: 1px solid var(--line);
+        padding: 16px 0;
+      }
+      summary {
+        cursor: pointer;
+        width: fit-content;
+        font-weight: 650;
+      }
+      summary:focus-visible {
+        outline: 3px solid var(--red);
+        outline-offset: 4px;
+      }
+      .storyboards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+        gap: 18px;
+        margin-top: 18px;
+      }
+      .storyboards a {
+        display: grid;
+        gap: 6px;
+        text-decoration: none;
+      }
+      .storyboards a:hover span {
+        text-decoration: underline;
+      }
+      .storyboards img {
+        width: 100%;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        border: 4px solid #fffaed;
+      }
       @media (max-width: 680px) {
         main {
           width: calc(100% - 24px);
@@ -175,15 +208,15 @@
           <h1>紙上歸途</h1>
           <p>台北 101　經中正橋　到永和</p>
         </div>
-        <small>32 秒 · 30 fps</small>
+        <small id="format">32 秒 · 60 fps</small>
       </header>
       <video
         id="film"
-        src="./taipei-yonghe.mp4?v=flock4"
+        src="./taipei-yonghe.mp4?v=theatre5"
         controls
         playsinline
-        preload="metadata"
-        poster="./poster.jpg?v=flock4"
+        preload="none"
+        poster="./poster.jpg?v=theatre5"
         aria-label="紙上歸途，從台北 101 經中正橋開車到永和的紙藝動畫"
       >
         可直接下載下方的 MP4 影片。
@@ -191,39 +224,100 @@
       <div class="toolbar" id="tools" hidden>
         <nav aria-label="跳至片段">
           <button data-time="0">展開圖摺車</button
-          ><button data-time="6.8">機群入場</button
-          ><button data-time="11.5">街屋成形</button
-          ><button data-time="19.7">中正橋</button
-          ><button data-time="25.1">永和</button>
+          ><button data-time="6.3">信義街口</button
+          ><button data-time="15.2">中正橋</button
+          ><button data-time="25.6">永和</button>
         </nav>
         <label class="quality"
           >畫質
           <select id="quality">
-            <option value="./taipei-yonghe.mp4?v=flock4">720p</option>
-            <option value="./taipei-yonghe-1080.mp4?v=flock4">1080p</option>
+            <option value="./taipei-yonghe.mp4?v=theatre5">720p</option>
+            <option id="light" value="./taipei-yonghe-540.mp4?v=theatre5">
+              540p（省流量）
+            </option>
+            <option value="./taipei-yonghe-1080.mp4?v=theatre5">1080p</option>
           </select></label
         >
       </div>
       <p class="error" id="message" role="status"></p>
       <div class="info">
         <p>
-          小黃從展開圖摺起。車前的機群分頭拼出車道、花窗、樹冠和橋拱。<br />從台北 101 出發，經和平東西路、重慶南路與中正橋，到永和路二段。地圖取自
+          小黃從展開圖摺起。紙飛機一路拼出信義街口的花窗、中正橋的橋拱與永和豆漿店的招牌。<br />從台北
+          101 出發，經和平東西路、重慶南路與中正橋，到永和路二段。地圖取自
           OpenStreetMap，沿途約 6.9 公里。
         </p>
         <div class="sources">
-          <a id="download" href="./taipei-yonghe.mp4?v=flock4" download>下載影片</a
+          <a id="download" href="./taipei-yonghe.mp4?v=theatre5" download
+            >下載影片</a
           ><a href="https://www.openstreetmap.org/way/1213996834"
             >在 OSM 看中正橋</a
           ><a href="https://github.com/clarencechien/paperpoc">原始碼</a>
         </div>
       </div>
+      <details id="storyboards">
+        <summary>三張分鏡參考圖</summary>
+        <div class="storyboards">
+          <a href="./data/storybook/xinyi.jpg"
+            ><img
+              loading="lazy"
+              decoding="async"
+              width="520"
+              height="293"
+              src="./data/storybook/xinyi-thumb.jpg"
+              alt="台北 101 與紙雕花窗街屋"
+            /><span>信義街口</span></a
+          >
+          <a href="./data/storybook/bridge.jpg"
+            ><img
+              loading="lazy"
+              decoding="async"
+              width="520"
+              height="293"
+              src="./data/storybook/bridge-thumb.jpg"
+              alt="象牙白紙拱橋跨越新店溪"
+            /><span>中正橋</span></a
+          >
+          <a href="./data/storybook/yonghe.jpg"
+            ><img
+              loading="lazy"
+              decoding="async"
+              width="520"
+              height="293"
+              src="./data/storybook/yonghe-thumb.jpg"
+              alt="豆漿店的紅色招牌與蒸籠"
+            /><span>永和</span></a
+          >
+        </div>
+      </details>
     </main>
     <script>
       const video = document.getElementById("film"),
         menu = document.getElementById("quality"),
         note = document.getElementById("message");
       const chapters = [...document.querySelectorAll("[data-time]")];
+      function openLinkedStoryboards() {
+        if (location.hash === "#storyboards")
+          document.getElementById("storyboards").open = true;
+      }
+      openLinkedStoryboards();
+      window.addEventListener("hashchange", openLinkedStoryboards);
       document.getElementById("tools").hidden = false;
+      const light = document.getElementById("light");
+      const connection = navigator.connection;
+      function showFrameRate() {
+        document.getElementById("format").textContent =
+          "32 秒 · " + (menu.value === light.value ? "30" : "60") + " fps";
+      }
+      if (
+        connection?.saveData ||
+        ["slow-2g", "2g", "3g"].includes(connection?.effectiveType)
+      ) {
+        menu.value = light.value;
+        video.src = light.value;
+        document.getElementById("download").href = light.value;
+        showFrameRate();
+      }
+      video.preload = "metadata";
       let resume = null;
       function start() {
         video.play().catch(() => {
@@ -250,6 +344,7 @@
         );
       });
       menu.addEventListener("change", () => {
+        showFrameRate();
         resume = resume || {
           time: video.currentTime,
           playing: !video.paused && !video.ended,
