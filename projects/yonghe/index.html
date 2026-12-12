@@ -77,6 +77,21 @@
       <a href="./film.mp4">觀看 MP4</a>
     </nav>
     <div id="film" hidden>
+      <button id="inspect" type="button" aria-controls="bench">
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linejoin="round"
+          stroke-width="1.7"
+        >
+          <path
+            d="M12 2 22 7v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5"
+          /></svg
+        >近看紙雕
+      </button>
       <button id="stop" aria-controls="menu" aria-expanded="false">
         <small></small><strong></strong><span></span>
       </button>
@@ -119,6 +134,21 @@
         </button>
       </div>
     </div>
+    <section id="bench" hidden aria-label="近看紙雕">
+      <div id="models" role="group" aria-label="選擇紙雕模型">
+        <button>郵車</button><button>紙飛機</button><button>豆漿店</button>
+      </div>
+      <button id="back">回到旅程 ↗</button>
+      <div id="adjust">
+        <small>拖曳旋轉 · 上下調整視角</small>
+        <div>
+          <button id="flat"></button
+          ><input id="fold" type="range" min="0" max="100" value="100" /><button
+            id="solid"
+          ></button>
+        </div>
+      </div>
+    </section>
     <div id="error" hidden>
       <p>此裝置無法啟用 WebGL 2，請使用支援硬體加速的瀏覽器。</p>
       <a href="./film.mp4" hidden>直接觀看《紙雕遊永和》MP4</a>

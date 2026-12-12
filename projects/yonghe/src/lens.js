@@ -66,10 +66,10 @@ export function studio(canvas) {
  uniform vec2 res;
  void main(){
   vec2 uv=st;
-  float defocus=smoothstep(.225,.545,abs(st.y-.50));
+  float defocus=smoothstep(.29,.575,abs(st.y-.50));
   vec3 col=texture2D(tex,uv).rgb;
   if(defocus>.01){
-    vec2 stepUV=defocus*min(res.x,res.y)*.010/res;
+    vec2 stepUV=defocus*min(res.x,res.y)*.008/res;
     for(int i=1;i<=16;i++){
      float a=float(i)*2.399963;
      col+=texture2D(tex,uv+stepUV*sqrt(float(i)/16.)*vec2(cos(a),sin(a))).rgb;

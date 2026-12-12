@@ -1,3 +1,4 @@
+import { bench } from "./bench";
 import { mapPanel } from "./map";
 import { chapters, duration } from "./route";
 import { score, sampleRate } from "./music";
@@ -5,9 +6,9 @@ const $ = (id) => document.getElementById(id);
 const icon = (path) => '<svg viewBox="0 0 24 24">' + path + "</svg>";
 const number = (n) => String(n).padStart(2, "0");
 const clock = (n) => Math.floor(n / 60) + ":" + number(Math.floor(n % 60));
-export function player(paint, size, adapt) {
+export function player(paint, size, adapt, studio) {
   const canvas = document.querySelector("canvas"),
-    slider = document.querySelector("input"),
+    slider = document.querySelector("#rail input"),
     menu = $("menu"),
     stop = $("stop");
   const position = mapPanel(menu);
@@ -170,7 +171,23 @@ export function player(paint, size, adapt) {
     t = 0;
     run(true);
   };
+  let table,
+    returnToFilm = false;
+  const inspecting = () => !$("bench").hidden;
+  function openBench(fromLink = false) {
+    returnToFilm = playing || fromLink;
+    choose(false);
+    run(false);
+    table ??= bench(studio);
+    table.visible(true);
+  }
+  $("inspect").onclick = () => openBench();
+  $("back").onclick = () => {
+    table.visible(false);
+    run(returnToFilm);
+  };
   canvas.onclick = () => {
+    if (inspecting()) return;
     if (menu.hidden) run(!playing);
     else choose(false);
   };
@@ -185,6 +202,20 @@ export function player(paint, size, adapt) {
   });
   document.addEventListener("keydown", (e) => {
     show();
+    if (inspecting()) {
+      if (e.key === "Escape") $("back").click();
+      if (
+        !e.target.closest("input") &&
+        ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)
+      ) {
+        e.preventDefault();
+        table.rotate(
+          (Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft")) * 12,
+          (Number(e.key === "ArrowUp") - Number(e.key === "ArrowDown")) * 7,
+        );
+      }
+      return;
+    }
     if (e.key === "Escape") choose(false);
     if (
       e.target.closest("input") ||
@@ -209,7 +240,9 @@ export function player(paint, size, adapt) {
   });
   window.onresize = () => {
     size();
-    paint(cover ? 12 : t);
+    if (inspecting()) table.render();
+    else paint(cover ? 12 : t);
   };
-  paint(12);
+  if (location.hash === "#car") openBench(true);
+  else paint(12);
 }

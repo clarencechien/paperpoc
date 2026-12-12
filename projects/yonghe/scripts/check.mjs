@@ -41,9 +41,9 @@ try {
   await click("#rate");
   await click("#stop");
   await shot("map");
-  await page.locator("input").fill("0");
+  await page.locator("#rail input").fill("0");
   const before = +(await page.locator("#here").getAttribute("cy"));
-  await page.locator("input").fill("19");
+  await page.locator("#rail input").fill("19");
   assert(+(await page.locator("#here").getAttribute("cy")) > before + 80);
   assert.equal(await page.locator("nav button").count(), chapters.length);
   await page.evaluate(() => {
@@ -52,7 +52,7 @@ try {
   });
   assert.equal(await page.locator("#stop strong").textContent(), "樂華夜市");
   await shot("player");
-  await page.locator("input").fill("44");
+  await page.locator("#rail input").fill("44");
   await click("#play");
   await page.waitForFunction(
     () => document.querySelector("input").valueAsNumber < 6,
@@ -65,7 +65,7 @@ try {
   await shot("mobile");
   await page.locator("#start").click();
   await click("#play");
-  await page.locator("input").fill("43");
+  await page.locator("#rail input").fill("43");
   await shot("phone-park");
   await click("#stop");
   assert(
@@ -84,6 +84,13 @@ try {
   await page.waitForFunction(() => typeof window.frame === "function");
   const continuity = await page.evaluate(() => {
     const result = [];
+    window.frame(12);
+    const fleet = window.scene.getObjectsByProperty("name", "paper:escort");
+    if (fleet.length !== 15 || !fleet.every((m) => m.parent.visible))
+      throw Error("Missing escort at bridge");
+    window.frame(44);
+    if (fleet.some((m) => m.parent.visible))
+      throw Error("Escort still present at park");
     // Follow the first road segment and the shop half-front through touchdown
     // and scrub backwards. Compare live objects, not just screen pixels.
     for (const [role, at] of [

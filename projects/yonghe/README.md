@@ -1,6 +1,6 @@
 # 紙雕遊永和
 
-[在 GitHub Pages 播放](https://clarencechien.github.io/paperpoc/yonghe/) · [影片版](../../yonghe/film.mp4) · [回到《紙上歸途》](https://clarencechien.github.io/paperpoc/)
+[在 GitHub Pages 播放](https://clarencechien.github.io/paperpoc/yonghe/) · [近看紙雕](https://clarencechien.github.io/paperpoc/yonghe/#car) · [影片版](../../yonghe/film.mp4) · [回到《紙上歸途》](https://clarencechien.github.io/paperpoc/)
 
 ![小郵車和紙飛機經過中正橋](docs/postcard.jpg)
 
@@ -9,6 +9,16 @@
 ![飛機攤成車道、豆漿店牆面及招牌的連續畫格](docs/unfold.jpg)
 
 把播放進度拉到 5 至 6 秒，跟著機頭的紅色邊條，能看到同一張紙上的白箭頭轉回朝上。16 至 20 秒看世界豆漿大王，先是店內和側牆，再來是樓上窗面、屋頂和招牌。
+
+## 近看紙雕
+
+![郵車、摺紙車道與豆漿店的模型展示](docs/bench.jpg)
+
+播放時按右上方「近看紙雕」，或直接開啟 [模型展示](https://clarencechien.github.io/paperpoc/yonghe/#car)。左右拖曳旋轉，上下拖曳改變俯角，也可按方向鍵。從上方選模型，下方按鈕可跳到兩端，滑桿可停在中間。按 Esc 或「回到旅程」接著看。
+
+- **郵車**　從紙樣摺到立體，約一半時能從車頂看見方向盤、儀表板與兩排座椅。
+- **紙飛機**　往左推，機翼逐次打開，露出柏油與白色箭頭。
+- **豆漿店**　從整棟推到店面，近看花窗、陽台、蒸籠、點餐牌和紅凳。
 
 ## 播放和編輯
 
@@ -30,7 +40,9 @@ npm run build
 | 地標、車速、路形 | src/route.js | chapters 設定秒數和兩行地名，distance 回傳行車位置，track 決定道路中心 |
 | 車子 | src/car.js | 每個面板有自己的轉軸，可換色、改車窗輪廓或調動作起始時間 |
 | 飛機與鋪路 | src/crease.js、src/flight.js | pattern 裁出摺線與 UV，sheet 更新同一張紙的位置，roadTime 排定兩側車道的落點和時間 |
-| 商店與公園 | src/city.js、src/landscape.js | block 排定立面、側牆、屋頂與招牌的飛行。hinge 安裝騎樓、陽台與櫃台。遠景和樹木用 pop |
+| 商店與公園 | src/city.js、src/landscape.js | building 排定立面、側牆、屋頂與招牌的飛行。hinge 安裝騎樓、陽台與櫃台。遠景和樹木用 pop |
+| 街角裝飾 | src/street.js | 行人、紅綠郵筒、店內陳列、花窗、書架與號誌 |
+| 旋轉展示 | src/bench.js | 重用車、飛機、店面模型，切換轉盤展示及視角 |
 | 印刷與地圖 | src/prints.js、src/map.js | 調整店面圖集裁切、柏油標線與路線定位。地圖由 scripts/map.py 重建 |
 | 用紙、燈光、鏡頭 | src/paper.js、src/lens.js、src/main.js | 色票、裁切、印字、紙紋與景深分開調整。draw 接收焦點、方位、俯角和距離 |
 | 聲音、控制介面 | src/music.js、src/player.js、src/style.css | 樂句與紙聲共用固定取樣，播放列取用 chapters，修改片長時一併調整樂句 |
@@ -39,7 +51,7 @@ npm run build
 
 ```js
 const x = 71.8
-pop(x, track(x) - 3.85, g => shop(g, 3.2, '古早味豆花', turq, '豆花'), true)
+block(x, track(x) - 3.85, 3.2, '古早味豆花', turq, '豆花', 3)
 ```
 
 這個範例會佔用原本鹽酥雞店的位置，請替換那筆資料或把攤位移至空地。延長路程時同步調整距離函式、路片範圍、遠景與片長。每格由絕對秒數計算，倒轉或跳站不用先跑前一段。
@@ -51,6 +63,7 @@ pop(x, track(x) - 3.85, g => shop(g, 3.2, '古早味豆花', turq, '豆花'), tr
 ```sh
 npm run build
 npm test
+npm run test:bench
 npm run movie
 # 調高輸出解析度和幀率
 W=1920 H=1080 FPS=24 npm run movie

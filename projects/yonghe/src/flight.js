@@ -16,7 +16,7 @@ import {
 } from "./paper";
 import { bridge, track, angle } from "./route";
 import { pattern } from "./crease";
-import { paving, reverse } from "./prints";
+import { paving, reverse, wing } from "./prints";
 
 const V = T.Vector3;
 const skins = new Map();
@@ -59,6 +59,7 @@ export function sheet(
     w,
     d,
     map,
+    back,
     x,
     y,
     z,
@@ -90,7 +91,7 @@ export function sheet(
     ),
   );
   const root = group(parent),
-    card = mesh(root, geo, skin(map, reverse(accent)));
+    card = mesh(root, geo, skin(map, back || reverse(accent)));
   card.name = "paper:" + role;
   card.userData.finish = finish;
   card.frustumCulled = false;
@@ -135,6 +136,9 @@ export function sheet(
       (1.6 + 2.6 * s) * approach +
       (role === "road" ? -0.36 : 1.35) * s * sin(PI * approach);
     root.position.y +=
+      (role === "road" && finish < 5.9
+        ? 1.74 * (1 - ease((u - 0.47) / 0.3))
+        : 0) +
       (4.2 + b) * approach +
       (1.47 + 0.26 * s) * sin(PI * approach) +
       0.41 * d * sin(PI * f) +
@@ -161,6 +165,7 @@ export function roadTime(x) {
   if (x < 39) return 15.72;
   return Math.min(40.7 + (x - 94) * 0.14, arrival(x) - 1.97);
 }
+export const formationSize = 15;
 export function flight(scene) {
   const tiles = [],
     escorts = [];
@@ -230,15 +235,24 @@ export function flight(scene) {
     }
     tiles.push({ x, g, halves });
   }
-  for (let i = 0; i < 3; i++) {
-    const accent = [red, gold, "#228877"][i];
+  // Three flights of five. A V opens along the river, with its nearest
+  // wing passing below the sight line between camera and car.
+  for (let i = 0; i < formationSize; i++) {
+    const squad = Math.floor(i / 5),
+      j = i % 5;
+    const accent = [red, "#087378", gold, "#214c65", "#c44b26"][
+      (j + 2 * squad) % 5
+    ];
+    const w = [1.63, 1.48, 1.142][squad] * (j === 0 ? 1.09 : 0.92);
+    const face = wing(accent, j === 0 || j === 3);
     const escort = sheet(scene, {
       x: 0,
       y: 0,
       z: 0,
-      w: 1.52,
-      d: 1.73,
-      map: reverse(accent),
+      w,
+      d: w * 1.35,
+      map: face,
+      back: face,
       accent,
       role: "escort",
     });
@@ -258,23 +272,42 @@ export function flight(scene) {
       }
     }
     escorts.forEach((root, i) => {
-      const tm = t * 0.86 + i * 1.91,
-        exit = ease((t - 38 - i * 0.28) / 3);
+      const squad = Math.floor(i / 5),
+        j = i % 5,
+        rank = Math.ceil(j / 2),
+        side = j === 0 ? 0 : j % 2 ? 1 : -1;
+      const wave = 0.87 * t + 2.6 * squad,
+        bank = wave + 0.55 * j;
+      const enter = ease((t - 3.7 - squad * 0.56 - rank * 0.18) / 2.83);
+      const exit = ease((t - 37.55 - 0.45 * rank - squad * 0.51) / 3.25);
+      const river = ease((t - 7) / 2.7) - ease((t - 14) / 3.2);
       const X =
         x +
-        [-1.3, 2.6, -3.35][i] +
-        1.3 * sin(0.78 * tm) +
-        exit * 17 -
-        16 * (1 - ease((t - 3.56 - 0.23 * i) / 2.48));
-      root.position.set(
-        X,
-        2.26 + 0.51 * i + 0.34 * sin(tm * 1.28) + exit * 3,
-        track(X) + [-0.84, 0.65, -0.24][i] + 0.59 * cos(tm),
-      );
+        [1.21 - 0.75 * river, 8.18, 5.33][squad] -
+        rank * [2.07, 2.1, 2.35][squad] +
+        side * 0.78 +
+        1.17 * sin(0.86 * wave - 0.24 * rank) +
+        0.42 * sin(bank * 1.28) -
+        17 * (1 - enter) +
+        18 * exit;
+      const y =
+        [2.65 + 1.53 * river, 3.88, 0.722][squad] +
+        0.25 * sin(bank * 1.38) +
+        -side * 0.13 * rank +
+        exit * 4.22;
+      let z =
+        [-0.31, -1.1 - 4.46 * river, 3.92][squad] +
+        side * rank * 0.55 +
+        0.39 * cos(bank);
+      if (squad === 2)
+        z +=
+          1.29 * river + Math.max(0, -side) * rank * 0.398 + 0.34 * (1 - river);
+      root.visible = enter > 0 && exit < 1;
+      root.position.set(X, y, track(X) + z);
       root.rotation.set(
-        0.24 + 0.22 * sin(tm),
-        angle(X) + 0.23 * sin(tm),
-        0.14 * cos(tm * 1.28),
+        0.53 + 0.26 * sin(bank * 1.37),
+        angle(X) + 0.26 * sin(bank) + side * 0.09,
+        0.145 * cos(bank * 1.18) + 0.32 * exit,
       );
     });
   };

@@ -6,7 +6,7 @@ import { city } from "./city";
 import { landscape } from "./landscape";
 import { flight } from "./flight";
 import { track, distance, angle } from "./route";
-import { ease, sin } from "./paper";
+import { group, ease, sin } from "./paper";
 const canvas = document.querySelector("canvas");
 const pages = import.meta.env.MODE === "pages";
 if (canvas.getContext("webgl2")) {
@@ -32,10 +32,11 @@ function mount() {
     document.getElementById("postcard").hidden = true;
   }
   const { scene, draw, size, adapt } = studio(canvas);
-  const car = toy(scene),
-    land = landscape(scene),
-    town = city(scene),
-    fly = flight(scene);
+  const world = group(scene),
+    car = toy(world),
+    land = landscape(world),
+    town = city(world),
+    fly = flight(world);
   window.frame = (t) => {
     let x = distance(t),
       z = track(x);
@@ -48,15 +49,36 @@ function mount() {
       c = ease((t - 7) / 3) - ease((t - 15) / 3.4),
       d = ease((t - 34) / 9),
       lead = ease((t - 13.9) / 2.1) - ease((t - 18.7) / 2);
+    const portrait = ease((t - 1.8) / 1.47) - ease((t - 3.96) / 1.26);
+    const close =
+      ease((t - 18.65) / 1.48) -
+      ease((t - 21) / 1.75) +
+      ease((t - 27.1) / 1.62) -
+      ease((t - 31.7) / 1.9);
     draw(
-      x + 1.65 * b - 1.22 * d + 1.38 * lead,
-      0.12 + 0.54 * a + 0.62 * b + 0.03 * d,
-      z - 0.32 + 0.37 * a - 0.71 * b - 1.43 * d - 1.04 * lead,
-      12 + 26 * a - 20 * b + 11 * sin(t * 0.52) * b - 14 * d,
-      67 - 41 * a + 5 * b - 3 * c + 4 * d,
-      13 - 4.4 * a + 8.1 * b + 5.7 * c + 6.5 * d + 1.16 * b + 1.46 * lead,
+      x + 1.65 * b - 1.22 * d + 1.38 * lead - 0.36 * close,
+      0.12 + 0.54 * a + 0.62 * b + 0.03 * d + 0.12 * close,
+      z - 0.32 + 0.37 * a - 0.71 * b - 1.43 * d - 1.04 * lead - 0.22 * close,
+      12 +
+        26 * a -
+        20 * b +
+        11 * sin(t * 0.52) * b -
+        14 * d +
+        portrait * 8 +
+        close * 6,
+      67 - 41 * a + 5 * b - 3 * c + 4 * d - portrait * 9 - 7 * close,
+      13 -
+        4.4 * a +
+        8.1 * b +
+        5.7 * c +
+        6.5 * d +
+        1.16 * b +
+        1.46 * lead -
+        portrait * 1.54 -
+        3.96 * close,
     );
   };
   if (window.offline && window.inspectScene) window.inspectScene(scene);
-  if (!window.offline) player(window.frame, size, adapt);
+  if (!window.offline)
+    player(window.frame, size, adapt, { scene, world, draw });
 }

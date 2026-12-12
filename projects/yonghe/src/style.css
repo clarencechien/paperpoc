@@ -430,3 +430,97 @@ body:not(.cover) #editions {
 #rate[aria-pressed="true"] {
   color: #ffd479;
 }
+#inspect,
+#models,
+#back,
+#adjust {
+  position: absolute;
+  color: var(--ocean);
+  background: var(--warm);
+  box-shadow: 1px 4px 10px #36160544;
+  font-size: 14px;
+  font-weight: 700;
+}
+#inspect,
+#back,
+#models {
+  top: max(18px, env(safe-area-inset-top));
+}
+#inspect,
+#back {
+  right: 2.5vw;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 13px;
+}
+#inspect:hover,
+#back:hover,
+#models button:hover,
+#adjust button:hover {
+  color: var(--red);
+}
+#models {
+  left: 2.5vw;
+  display: flex;
+  padding: 4px;
+}
+#models button {
+  padding: 7px 14px;
+}
+#models [aria-pressed="true"] {
+  color: var(--warm);
+  background: var(--red);
+}
+#adjust {
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(400px, 92vw);
+  padding: 7px 0 4px;
+  text-align: center;
+}
+#adjust small {
+  letter-spacing: 0.14em;
+  font-size: 11px;
+}
+#adjust > div {
+  display: flex;
+  align-items: center;
+}
+#adjust button {
+  flex: 0 0 15%;
+  padding: 5px 0;
+}
+#fold {
+  background: linear-gradient(90deg, var(--red) var(--p), #d3b794 var(--p))
+    center/100% 4px no-repeat;
+}
+#fold::-webkit-slider-thumb {
+  background: var(--red);
+  border: 2px solid var(--warm);
+}
+@media (max-width: 460px) {
+  #models button {
+    padding: 6px 9px;
+  }
+  #back,
+  #inspect {
+    padding: 9px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 500px) {
+  #adjust {
+    bottom: 8px;
+    padding: 0;
+  }
+  #adjust small {
+    display: none;
+  }
+  #models,
+  #back,
+  #inspect {
+    top: 8px;
+  }
+}

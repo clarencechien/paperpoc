@@ -1,3 +1,4 @@
+import { walker, storefront, balcony, crossing, stacks } from "./street";
 import {
   T,
   mesh,
@@ -179,6 +180,7 @@ function steamers(p) {
   print(p, 2.42, 1.08, 0.32, 0.475, 1.37, "外帶", red, cream, true);
 }
 function shop(g, w, label, c, side) {
+  storefront(g, w, label);
   const soy = label === "世界豆漿大王";
   for (let s of [-1, 1])
     box(g, s * (w * 0.5 - 0.132), 1.11, 0.04, 0.236, 2.22, 0.285, cream);
@@ -223,6 +225,24 @@ function shop(g, w, label, c, side) {
     print(g, -w * 0.5 + 0.31, 3.55, 0.51, 0.58, 2.15, side, red, cream, true);
 }
 function metro(g) {
+  walker(g, -0.48, 0.146, 0.447, 1, -0.22);
+  walker(g, 1.51, 0.146, 0.32, 2, 0.181, 1.04);
+  for (let j = 0; j < 18; j++)
+    box(g, (j - 8.5) * 0.218, 0.184, 0.362, 0.176, 0.031, 0.237, gold);
+  for (let s of [-1, 1]) {
+    box(g, s * 1.914, 1.276, -0.617, 0.058, 1.106, 1.887, cream);
+    for (let j = 0; j < 5; j++)
+      box(
+        g,
+        s * 1.914,
+        1.33,
+        -j * 0.333,
+        0.065,
+        0.48,
+        0.243,
+        j % 2 ? blue : green,
+      );
+  }
   const w = 5.24;
   for (let s of [-1, 1]) {
     box(g, s * 2.42, 1.23, -0.85, 0.39, 2.5, 2.38, paper);
@@ -253,6 +273,16 @@ function metro(g) {
   print(g, -2.45, 3.09, 0.892, 0.965, 0.78, "O04", "#ee7a24");
 }
 function market(p) {
+  walker(p, -0.56, 0, -0.914, 3, 0.17, 1.12);
+  walker(p, 0.423, 0, -1.582, 2, -0.21);
+  walker(p, 1.172, 0.193, -1.884, 0, 0.45, 1.152);
+  for (const sign of [-1, 1]) {
+    for (let i = 1; i < 7; i++) {
+      const z = -0.95 * i;
+      box(p, 1.256 * sign, 1.844, z, 0.023, 0.364, 0.023, wood);
+      lantern(p, 1.256 * sign, 1.592, z, 0.573);
+    }
+  }
   for (let x of [-2.7, 2.7]) {
     box(p, x, 1.8, -0.14, 0.29, 3.61, 0.32, red);
     for (let y of [0.31, 2.95, 3.34])
@@ -313,6 +343,7 @@ function market(p) {
   }
 }
 function library(p) {
+  stacks(p);
   for (let j = 0; j < 4; j++) {
     box(p, 0, 1.13 + j * 0.861, 0.04, 8.17, 0.51, 0.108, navy);
     box(p, 0, 0.81 + j * 0.861, 0.125, 8.39, 0.133, 0.24, cream);
@@ -379,234 +410,7 @@ export function city(scene) {
       g.rotation.x = ((f - 1) * PI) / 2;
     });
   }
-  // Cut up the printed elevations BEFORE folding them. Each atlas rectangle
-  // belongs to one plane for its entire flight, hinge motion and final pose.
-  function block(x, z, w, name, c, side, style) {
-    const station = name === "頂溪站",
-      lib = name === "國立臺灣圖書館",
-      gate = name === "樂華夜市",
-      soy = name === "世界豆漿大王";
-    const end = x < 8 ? -4 : arrival(x) - 0.49;
-    const root = group(scene, x, -0.084, z);
-    root.rotation.y = angle(x);
-    const parts = [],
-      folds = [];
-    let id = 0;
-    function part(o, dt) {
-      const phase = x * 0.36 + id++ * 2.4;
-      parts.push(
-        sheet(root, {
-          finish: end + dt,
-          span: 2.46 + 0.22 * sin(phase),
-          phase,
-          accent: id % 2 ? c : green,
-          from: id % 3 === 0 ? -1 : 1,
-          ...o,
-        }),
-      );
-    }
-    function hinge(y, z, t, build) {
-      const hinge = group(root, 0, y, z),
-        g = group(hinge, 0, -y, -z);
-      build(g);
-      batch(g);
-      folds.push({ hinge, t: end + t });
-    }
-    const h = lib
-      ? 4.28
-      : station
-        ? 5.86
-        : soy
-          ? 4.87
-          : 4.27 + ((style + 1) % 3) * 0.43;
-    const base = station ? 2.6 : 2.32,
-      d = lib ? 4.06 : 2.92;
-    if (!gate) {
-      const n = lib ? 3 : 2,
-        off = lib ? 0 : base;
-      const face = lib
-        ? masonry("#ecbd92")
-        : facade(style, 0, style === 2 ? 0.98 : 0.642);
-      for (let j = 0; j < n; j++) {
-        const mid = (j + 0.5) / n - 0.5;
-        part(
-          {
-            x: mid * w,
-            y: (h + off) / 2,
-            z: 0,
-            w: w / n,
-            d: h - off,
-            map: face,
-            uv: [j / n, 0, (j + 1) / n, 1],
-            rise: PI / 2,
-          },
-          -0.65 + 0.26 * j,
-        );
-        part(
-          {
-            x: mid * w,
-            y: h,
-            z: -d / 2,
-            w: w / n,
-            d,
-            map: detail(style % 2 || lib ? 1 : 0),
-            role: "roof",
-          },
-          -0.05 + 0.16 * j,
-        );
-      }
-      for (let s of [-1, 1]) {
-        part(
-          {
-            x: (s * w) / 2,
-            y: h / 2,
-            z: -d / 2,
-            w: d,
-            d: h,
-            map: masonry(style % 2 ? "#c48162" : "#e9d4b0"),
-            turn: (s * PI) / 2,
-            rise: PI / 2,
-            role: "return",
-          },
-          -1.25 + s * 0.19,
-        );
-      }
-      if (!lib && !station) {
-        for (let j = 0; j < 2; j++)
-          part(
-            {
-              x: ((j - 0.5) * w) / 2,
-              y: base / 2,
-              z: soy ? -0.54 : -0.26,
-              w: w / 2,
-              d: base,
-              map: soy ? facade(4, 0.388) : facade(style, 0.63),
-              uv: [j * 0.5, 0, j * 0.5 + 0.5, 1],
-              rise: PI / 2,
-            },
-            -1.35 + 0.31 * j,
-          );
-      }
-      hinge(off, 0, -0.31, (g) => {
-        for (let j of [-1, 1])
-          box(
-            g,
-            j * w * 0.493,
-            (h + off) / 2,
-            0.015,
-            0.091,
-            h - off,
-            0.136,
-            paper,
-          );
-        box(g, 0, h - 0.022, 0.016, w + 0.124, 0.113, 0.22, cream);
-        box(g, 0, h, -d, w + 0.1, 0.114, 0.14, cream);
-        if (!lib) {
-          const y = off + (h - off) * 0.46;
-          box(g, 0, y, 0.145, w, 0.094, 0.345, paper);
-          box(g, 0, y + 0.27, 0.268, w, 0.042, 0.05, wood);
-          for (let j = 0; j <= 14; j++)
-            box(
-              g,
-              w * (j / 14 - 0.5),
-              y + 0.14,
-              0.266,
-              0.022,
-              0.276,
-              0.033,
-              green,
-            );
-          for (let i of [-1, 1]) {
-            box(g, i * w * 0.308, y + 0.139, 0.15, 0.42, 0.19, 0.23, brick);
-            for (let k of [-1, 0, 1])
-              disc(
-                g,
-                i * w * 0.308 + k * 0.122,
-                y + 0.284 + 0.067 * cos(k * 2),
-                0.149,
-                0.102,
-                k === 0 ? green : "#7f9f51",
-                0.142,
-                10,
-              );
-          }
-          box(g, w * 0.29, off + 0.41, 0.112, 0.61, 0.355, 0.26, cream);
-          disc(g, w * 0.29, off + 0.41, 0.263, 0.126, blue, 0.045, 18);
-          tank(g, -w * 0.31, h, -1.74);
-        }
-      });
-    }
-    if (gate) {
-      for (let j of [-1, 1])
-        part(
-          {
-            x: j * 1.565,
-            y: 3.34,
-            z: -0.036,
-            w: 3.13,
-            d: 0.74,
-            map: masonry(brick),
-            rise: PI / 2,
-            role: "architrave",
-          },
-          -0.39 + 0.15 * j,
-        );
-      for (let j of [-1, 1])
-        part(
-          {
-            x: j * 1.6,
-            y: 0.118,
-            z: -3.37,
-            w: 3.2,
-            d: 6.74,
-            map: masonry("#b99976"),
-            role: "lane",
-          },
-          -1.46 + j * 0.32,
-        );
-      hinge(0, 0, -0.48, market);
-    } else if (lib) {
-      hinge(0, 0, -0.51, library);
-    } else
-      hinge(0, 0, -0.81, (g) =>
-        station ? metro(g) : shop(g, w, name, c, side),
-      );
-    if (!gate) {
-      let width = lib ? 4.31 : station ? 4.27 : w - 0.09;
-      const map = banner(
-        station ? "頂溪站  Dingxi" : name,
-        c,
-        c === gold ? ink : cream,
-      );
-      const n = width > 3.25 ? 2 : 1;
-      for (let j = 0; j < n; j++)
-        part(
-          {
-            x: (station ? -0.28 : 0) + width * ((j + 0.5) / n - 0.5),
-            y: station ? 2.36 : 2.145,
-            z: station ? 0.83 : lib ? 1.68 : 0.36,
-            w: width / n,
-            d: lib ? 0.63 : station ? 0.645 : 0.736,
-            map,
-            uv: [j / n, 0, (j + 1) / n, 1],
-            rise: PI / 2,
-            role: "sign",
-            span: 2.09,
-          },
-          0.08 + j * 0.19,
-        );
-    }
-    updates.push((now, t) => {
-      root.visible = Math.abs(now - x) < 24;
-      if (!root.visible) return;
-      for (const p of parts) p.frame(t);
-      for (const { hinge, t: at } of folds) {
-        const a = spring((t - at + 0.59) / 0.83);
-        hinge.visible = a > 0;
-        hinge.rotation.x = ((a - 1) * PI) / 2;
-      }
-    });
-  }
+  const block = (...args) => updates.push(building(scene, ...args));
   // Distant blocks create a continuous, denser second row.
   for (let i = -3; i < 22; i++) {
     let x = i * 5.1;
@@ -619,6 +423,8 @@ export function city(scene) {
       -5.8,
     );
   }
+  for (let x of [5.2, 44.686, 59.909, 74.735])
+    pop(x, track(x) - 2.5, crossing, -1.81);
   let shopIndex = 0;
   for (let [x, w, name, c, side] of [
     [-6, 4.46, "南門書局", turq],
@@ -695,4 +501,246 @@ export function city(scene) {
     });
   }
   return (x, t) => updates.forEach((fn) => fn(x, t));
+}
+
+// Cut up the printed elevations BEFORE folding them. Each atlas rectangle
+// belongs to one plane for its entire flight, hinge motion and final pose.
+function building(scene, x, z, w, name, c, side, style) {
+  const station = name === "頂溪站",
+    lib = name === "國立臺灣圖書館",
+    gate = name === "樂華夜市",
+    soy = name === "世界豆漿大王";
+  const end = x < 8 ? -4 : arrival(x) - 0.49;
+  const root = group(scene, x, -0.084, z);
+  root.rotation.y = angle(x);
+  const parts = [],
+    folds = [];
+  let id = 0;
+  function part(o, dt) {
+    const phase = x * 0.36 + id++ * 2.4;
+    parts.push(
+      sheet(root, {
+        finish: end + dt,
+        span: 2.46 + 0.22 * sin(phase),
+        phase,
+        accent: id % 2 ? c : green,
+        from: id % 3 === 0 ? -1 : 1,
+        ...o,
+      }),
+    );
+  }
+  function hinge(y, z, t, build) {
+    const hinge = group(root, 0, y, z),
+      g = group(hinge, 0, -y, -z);
+    build(g);
+    batch(g);
+    folds.push({ hinge, t: end + t });
+  }
+  const h = lib
+    ? 4.28
+    : station
+      ? 5.86
+      : soy
+        ? 4.87
+        : 4.27 + ((style + 1) % 3) * 0.43;
+  const base = station ? 2.6 : 2.32,
+    d = lib ? 4.06 : 2.92;
+  if (!gate) {
+    const n = lib ? 3 : 2,
+      off = lib ? 0 : base;
+    const face = lib
+      ? masonry("#ecbd92")
+      : facade(style, 0, style === 2 ? 0.98 : 0.642);
+    for (let j = 0; j < n; j++) {
+      const mid = (j + 0.5) / n - 0.5;
+      part(
+        {
+          x: mid * w,
+          y: (h + off) / 2,
+          z: 0,
+          w: w / n,
+          d: h - off,
+          map: face,
+          uv: [j / n, 0, (j + 1) / n, 1],
+          rise: PI / 2,
+        },
+        -0.65 + 0.26 * j,
+      );
+      part(
+        {
+          x: mid * w,
+          y: h,
+          z: -d / 2,
+          w: w / n,
+          d,
+          map: detail(style % 2 || lib ? 1 : 0),
+          role: "roof",
+        },
+        -0.05 + 0.16 * j,
+      );
+    }
+    for (let s of [-1, 1]) {
+      part(
+        {
+          x: (s * w) / 2,
+          y: h / 2,
+          z: -d / 2,
+          w: d,
+          d: h,
+          map: masonry(style % 2 ? "#c48162" : "#e9d4b0"),
+          turn: (s * PI) / 2,
+          rise: PI / 2,
+          role: "return",
+        },
+        -1.25 + s * 0.19,
+      );
+    }
+    if (!lib && !station) {
+      for (let j = 0; j < 2; j++)
+        part(
+          {
+            x: ((j - 0.5) * w) / 2,
+            y: base / 2,
+            z: soy ? -0.54 : -0.26,
+            w: w / 2,
+            d: base,
+            map: soy ? facade(4, 0.388) : facade(style, 0.63),
+            uv: [j * 0.5, 0, j * 0.5 + 0.5, 1],
+            rise: PI / 2,
+          },
+          -1.35 + 0.31 * j,
+        );
+    }
+    hinge(off, 0, -0.31, (g) => {
+      for (let j of [-1, 1])
+        box(
+          g,
+          j * w * 0.493,
+          (h + off) / 2,
+          0.015,
+          0.091,
+          h - off,
+          0.136,
+          paper,
+        );
+      box(g, 0, h - 0.022, 0.016, w + 0.124, 0.113, 0.22, cream);
+      box(g, 0, h, -d, w + 0.1, 0.114, 0.14, cream);
+      if (!lib) {
+        const y = off + (h - off) * 0.46;
+        box(g, 0, y, 0.145, w, 0.094, 0.345, paper);
+        box(g, 0, y + 0.27, 0.268, w, 0.042, 0.05, wood);
+        for (let j = 0; j <= 14; j++)
+          box(
+            g,
+            w * (j / 14 - 0.5),
+            y + 0.14,
+            0.266,
+            0.022,
+            0.276,
+            0.033,
+            green,
+          );
+        for (let i of [-1, 1]) {
+          box(g, i * w * 0.308, y + 0.139, 0.15, 0.42, 0.19, 0.23, brick);
+          for (let k of [-1, 0, 1])
+            disc(
+              g,
+              i * w * 0.308 + k * 0.122,
+              y + 0.284 + 0.067 * cos(k * 2),
+              0.149,
+              0.102,
+              k === 0 ? green : "#7f9f51",
+              0.142,
+              10,
+            );
+        }
+        box(g, w * 0.29, off + 0.41, 0.112, 0.61, 0.355, 0.26, cream);
+        disc(g, w * 0.29, off + 0.41, 0.263, 0.126, blue, 0.045, 18);
+        balcony(g, w, h, off, style);
+        tank(g, -w * 0.31, h, -1.74);
+      }
+    });
+  }
+  if (gate) {
+    for (let j of [-1, 1])
+      part(
+        {
+          x: j * 1.565,
+          y: 3.34,
+          z: -0.036,
+          w: 3.13,
+          d: 0.74,
+          map: masonry(brick),
+          rise: PI / 2,
+          role: "architrave",
+        },
+        -0.39 + 0.15 * j,
+      );
+    for (let j of [-1, 1])
+      part(
+        {
+          x: j * 1.6,
+          y: 0.118,
+          z: -3.37,
+          w: 3.2,
+          d: 6.74,
+          map: masonry("#b99976"),
+          role: "lane",
+        },
+        -1.46 + j * 0.32,
+      );
+    hinge(0, 0, -0.48, market);
+  } else if (lib) {
+    hinge(0, 0, -0.51, library);
+  } else
+    hinge(0, 0, -0.81, (g) => (station ? metro(g) : shop(g, w, name, c, side)));
+  if (!gate) {
+    let width = lib ? 4.31 : station ? 4.27 : w - 0.09;
+    const map = banner(
+      station ? "頂溪站  Dingxi" : name,
+      c,
+      c === gold ? ink : cream,
+    );
+    const n = width > 3.25 ? 2 : 1;
+    for (let j = 0; j < n; j++)
+      part(
+        {
+          x: (station ? -0.28 : 0) + width * ((j + 0.5) / n - 0.5),
+          y: station ? 2.36 : 2.145,
+          z: station ? 0.83 : lib ? 1.68 : 0.36,
+          w: width / n,
+          d: lib ? 0.63 : station ? 0.645 : 0.736,
+          map,
+          uv: [j / n, 0, (j + 1) / n, 1],
+          rise: PI / 2,
+          role: "sign",
+          span: 2.09,
+        },
+        0.08 + j * 0.19,
+      );
+  }
+  return (now, t) => {
+    root.visible = Math.abs(now - x) < 24;
+    if (!root.visible) return;
+    for (const p of parts) p.frame(t);
+    for (const { hinge, t: at } of folds) {
+      const a = spring((t - at + 0.59) / 0.83);
+      hinge.visible = a > 0;
+      hinge.rotation.x = ((a - 1) * PI) / 2;
+    }
+  };
+}
+export function breakfastModel(parent) {
+  const shop = group(parent, 0, 0.084, 1.04);
+  const update = building(shop, 0, 0, 5.6, "世界豆漿大王", red, "豆漿", 0);
+  update(0, 0);
+  // A backboard finishes the normally unseen reverse of the display model.
+  const finish = group(shop, 0, -0.084, 0);
+  box(finish, 0, 2.427, -2.943, 5.63, 4.86, 0.063, "#c4835e");
+  for (let k = -2; k <= 2; k++)
+    box(finish, k * 1.302, 2.4, -2.991, 0.06, 4.77, 0.061, paper);
+  for (let k = 1; k <= 2; k++)
+    box(finish, 0, k * 2.375, -2.981, 5.68, 0.079, 0.117, cream);
+  box(finish, 0, 0.009, -1, 5.68, 0.018, 4.053, paper);
+  batch(finish);
 }

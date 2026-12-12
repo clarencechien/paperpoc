@@ -161,3 +161,30 @@ export function paving(s, kind) {
     g.strokeRect(0, 0, 512, 512);
   });
 }
+
+// Airmail edging and a stripe down the central dart, printed on both sides.
+export function wing(c, solid) {
+  return inked(
+    "plane" + c + solid,
+    (g) => {
+      g.fillStyle = solid ? c : cream;
+      g.fillRect(0, 0, 512, 512);
+      g.fillStyle = solid ? cream : c;
+      g.fillRect(0, 0, 512, 34);
+      g.fillRect(0, 478, 512, 34);
+      for (const y of [51, 461]) g.fillRect(0, y, 512, 7);
+      for (const y of [115, 395]) {
+        g.beginPath();
+        g.arc(77, y, 31, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.beginPath();
+      g.moveTo(0, 199);
+      g.lineTo(512, 256);
+      g.lineTo(0, 313);
+      g.fill();
+    },
+    256,
+    256,
+  );
+}

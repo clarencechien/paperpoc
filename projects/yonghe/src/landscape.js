@@ -1,3 +1,4 @@
+import { walker } from "./street";
 import {
   T,
   ease,
@@ -105,6 +106,17 @@ function loops(p, x, z, w, d, h, c) {
   cut(p, pts, c, x, h, z, 0.034).rotation.x = -PI / 2;
 }
 export function park(p) {
+  walker(p, -1.501, 0, -2.114, 4, -0.99);
+  walker(p, -1.93, 0, -2.248, 1, -0.927, 0.714);
+  walker(p, 5.619, 0.012, -1.04, 3, 0.734);
+  for (let j = 0; j < 15; j++) {
+    const a = j * 0.187;
+    const x = 3.35 + 2.095 * cos(a),
+      z = -2.017 - 1.96 * sin(a);
+    box(p, x, 0.32, z, 0.046, 0.631, 0.051, wood);
+    for (let y of [0.454, 0.639])
+      box(p, x, y, z, 0.416, 0.034, 0.052, wood).rotation.y = PI / 2 - a;
+  }
   for (let i = 0; i < 4; i++)
     loops(
       p,
@@ -312,6 +324,15 @@ export function landscape(scene) {
     box(river, x, -1.2, -9, 0.5, 1.6, 0.79, "#d3a778");
     box(river, x, -0.56, -9, 0.87, 0.226, 1.04, paper);
     if (j < 6) {
+      for (let k = 0; k < 11; k++)
+        box(river, x + k * 0.3636, 0.028, -8.566, 0.043, 0.421, 0.052, cream);
+      box(river, x + 2, 0.251, -8.566, 4, 0.043, 0.075, green);
+      box(river, x + 2, 0.087, -8.566, 4, 0.043, 0.065, cream);
+      if (j % 2) {
+        box(river, x + 0.1, 0.719, -8.75, 0.055, 1.773, 0.07, ink);
+        box(river, x + 0.1, 1.641, -8.75, 0.184, 0.302, 0.177, paper);
+        box(river, x + 0.1, 1.792, -8.75, 0.216, 0.055, 0.209, green);
+      }
       box(river, x + 2, -0.32, -9, 4, 0.3, 1, paper);
       const arch = [
         [0, -0.46],

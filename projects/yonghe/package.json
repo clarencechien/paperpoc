@@ -8,7 +8,8 @@
     "build": "vite build",
     "movie": "node scripts/movie.mjs && node scripts/soundtrack.mjs",
     "pages": "vite build --mode pages --outDir ../../yonghe",
-    "test:pages": "node scripts/pages.mjs"
+    "test:pages": "node scripts/pages.mjs",
+    "test:bench": "node scripts/bench.mjs"
   },
   "type": "module",
   "dependencies": {
