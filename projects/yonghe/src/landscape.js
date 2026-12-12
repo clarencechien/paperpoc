@@ -1,5 +1,7 @@
 import {
   T,
+  ease,
+  mesh,
   PI,
   sin,
   cos,
@@ -20,9 +22,10 @@ import {
   ink,
   pick,
   rnd,
-  spring,
 } from "./paper";
 import { track } from "./route";
+import { sheet, roadTime } from "./flight";
+import { foliage as leafPrint, inked } from "./prints";
 const leaf = [
   [-0.5, 0],
   [-0.19, 0.23],
@@ -31,85 +34,31 @@ const leaf = [
   [0.18, -0.225],
   [-0.17, -0.235],
 ];
-const foliage = [
-  ["#195e58", "#36866a", "#9aba58", "#ffd563"],
-  ["#347058", "#91b848", "#c7d75d", "#fc833c"],
-  ["#a34829", "#e77034", "#ffb843", "#fff1bc"],
-  ["#1c6662", "#419a85", "#87c98b", "#ffd876"],
-  ["#638533", "#a7bf51", "#e0d85a", "#fff1bf"],
-];
-function crown(p, x, y, z, r, colors) {
-  const pts = [];
-  let phase = rnd() * 6;
-  for (let j = 0; j < 48; j++) {
-    let a = (j * PI) / 24,
-      b = 1 + 0.071 * cos(a * 8 + phase) + 0.061 * sin(a * 3);
-    pts.push([b * r * cos(a), b * r * sin(a) * 1.09]);
-  }
-  cut(p, pts, colors[0], x, y, z, 0.047);
-  cut(
-    p,
-    pts.map(([a, b]) => [a * 0.962, b * 0.96]),
-    colors[1],
-    x,
-    y + 0.033,
-    z + 0.03,
-    0.026,
-  );
-  for (let j = 0; j < 17; j++) {
-    let a = j * 2.4,
-      t = Math.sqrt((j + 0.4) / 17) * r * 0.83;
-    let l = cut(
-      p,
-      leaf,
-      colors[j % 6 === 0 ? 3 : j % 3 === 1 ? 0 : 2],
-      x + t * cos(a),
-      y + t * sin(a),
-      z + 0.059,
-      0.019,
-    );
-    l.rotation.z = (rnd() - 0.5) * 2.1;
-    l.scale.setScalar((0.21 + rnd() * 0.17) * r);
-  }
-}
+const branches = new Map();
 export function tree(p, x, z, h = 2.6, id = 0) {
-  let trunk = group(p, x, 0, z),
-    r = h * 0.326,
-    c = foliage[id % foliage.length];
-  for (let i = 0; i < 2; i++) {
-    let g = group(trunk);
-    g.rotation.y = (i * PI) / 2 - 0.39;
-    crown(g, 0, h * 0.674, 0, r * (1 - 0.19 * i), c);
-    cut(
-      g,
-      [
-        [-0.052 * h, 0],
-        [0.052 * h, 0],
-        [0.016 * h, h * 0.48],
-        [0.006, h * 0.76],
-        [-0.019 * h, h * 0.48],
-      ],
-      wood,
-      0,
-      0,
-      0.084,
+  const g = group(p, x, 0, z);
+  if (!branches.has(id))
+    branches.set(
+      id,
+      new T.MeshLambertMaterial({
+        map: leafPrint(id),
+        alphaTest: 0.55,
+        side: T.DoubleSide,
+      }),
     );
-    for (let d of [-1, 1])
-      beam(
-        g,
-        0,
-        h * (0.39 + d * 0.06),
-        d * r * 0.54,
-        h * (0.57 + d * 0.06),
-        0.088,
-        h * 0.029,
-        0.032,
-        wood,
-      );
+  for (const theta of [-0.31, 1.12]) {
+    const c = mesh(
+      g,
+      new T.PlaneGeometry(h * 0.97, h),
+      branches.get(id),
+      0,
+      h * 0.489,
+      0,
+    );
+    c.rotation.y = theta;
   }
-  shadow(trunk, 0, 0.015, 0, r * 2.6, r * 1.7);
-  batch(trunk);
-  return trunk;
+  shadow(g, 0, 0.02, 0, h * 0.83, h * 0.5);
+  return g;
 }
 export function bush(p, x, z, r) {
   const g = group(p, x, 0.02, z);
@@ -166,14 +115,40 @@ export function park(p) {
       -0.096 + i * 0.027,
       ["#6b9957", "#94b65d", "#bacc6c", "#d4d884"][i],
     );
+  // Broad, diagonal library forecourt and the smaller round lake on the east.
+  for (let j = -5; j <= 5; j++) {
+    box(
+      p,
+      j * 0.44 - 1.05,
+      0.031,
+      -2.63,
+      0.429,
+      0.041,
+      3.54,
+      "#e5c59d",
+    ).rotation.y = -0.23;
+  }
+  for (let s of [-1, 1]) {
+    for (let j = 0; j < 6; j++)
+      box(
+        p,
+        -1.05 + s * 2.55 + j * 0.105,
+        0.062,
+        -1.18 - j * 0.52,
+        0.16,
+        0.054,
+        0.5,
+        "#9b7662",
+      );
+  }
   // A stack of die-cut contours around the water.
   for (let j = 0; j < 4; j++)
     loops(
       p,
       3.35,
       -1.98,
-      3.1 - 0.21 * j,
-      1.78 - 0.15 * j,
+      1.84 - 0.134 * j,
+      1.71 - 0.122 * j,
       0.018 + j * 0.029,
       [paper, "#65b8aa", "#49a1ab", "#418da1"][j],
     );
@@ -182,7 +157,7 @@ export function park(p) {
       q = rnd();
     box(
       p,
-      3.35 + 1.99 * q * cos(a),
+      3.35 + 1.25 * q * cos(a),
       0.14,
       -1.98 + 0.94 * q * sin(a),
       rnd() * 0.43 + 0.14,
@@ -190,6 +165,29 @@ export function park(p) {
       0.048,
       pick([cream, "#83c6bb"]),
     );
+  }
+  for (let j = 0; j < 9; j++) {
+    const a = (j * PI * 2) / 9;
+    disc(
+      p,
+      3.35 + 0.76 * cos(a),
+      0.149,
+      -1.98 + 0.72 * sin(a),
+      0.153,
+      green,
+      0.03,
+      9,
+    ).rotation.x = PI / 2;
+    disc(
+      p,
+      3.35 + 0.76 * cos(a),
+      0.188,
+      -1.98 + 0.72 * sin(a),
+      0.063,
+      cream,
+      0.036,
+      7,
+    ).rotation.x = PI / 2;
   }
   for (let j of [-5.25, -2.3, 6.5]) {
     for (let s of [-0.55, 0.55])
@@ -202,7 +200,7 @@ export function park(p) {
   for (let [x, z, h, i] of [
     [-7, -2, 3.8, 3],
     [-5, -2.2, 3, 0],
-    [-3.2, -3, 4, 4],
+    [-4.2, -3, 3.28, 4],
     [6.7, -2.2, 3.6, 0],
     [8, -3, 4, 2],
     [6, -4, 2.9, 4],
@@ -326,55 +324,87 @@ export function landscape(scene) {
     }
   }
   batch(river);
-  // The principal white arch and its laminated turquoise rim.
-  const bridge = group(scene, 21, -0.12, -1.29);
-  for (let j = 0; j <= 36; j++) {
-    let x = -10 + (j * 20) / 36,
-      y = 4.0 * (1 - (x * x) / 100);
-    if (j < 36) {
-      let X = x + 20 / 36,
-        Y = 4 * (1 - (X * X) / 100);
-      for (let [off, w, col] of [
-        [0, 0.39, "#328092"],
-        [0.09, 0.297, cream],
-        [0.22, 0.062, "#fff9e2"],
-      ])
-        beam(
-          bridge,
-          x,
-          y + off,
-          X,
-          Y + off,
-          0.02,
-          w,
-          0.33 + off * 0.32,
-          col,
-        ).scale.x *= 1.074;
-    }
-    if (j % 2 === 0 && j > 0 && j < 36) {
-      box(bridge, x, y / 2, 0, 0.049, y, 0.063, cream);
-      box(bridge, x, 0.19, 0, 0.138, 0.33, 0.145, "#447890");
+  // Assemble two parallel laminated ribs above the deck, section by section.
+  const rib = inked(
+    "arch",
+    (g) => {
+      g.fillStyle = "#fcf1d8";
+      g.fillRect(0, 0, 512, 512);
+      g.fillStyle = "#44878b";
+      g.fillRect(0, 408, 512, 104);
+      g.fillStyle = "#ccc1a3";
+      g.fillRect(0, 64, 512, 19);
+      for (let x of [18, 494])
+        for (let y = 130; y < 400; y += 76) {
+          g.fillStyle = "#957654";
+          g.beginPath();
+          g.arc(x, y, 8, 0, PI * 2);
+          g.fill();
+        }
+    },
+    256,
+    96,
+  );
+  const rise = (u) => 0.12 + 3.58 * sin(PI * u);
+  for (let s of [-1, 1]) {
+    const z = s * 2.06;
+    for (let j = 0; j < 11; j++) {
+      const x = 12.2 + j * 1.6,
+        y = rise(j / 11),
+        Y = rise((j + 1) / 11);
+      const tilt = Math.atan2(Y - y, 1.6),
+        w = Math.hypot(Y - y, 1.6) + 0.035;
+      const end = 7.84 + 0.39 * j + 0.18 * s;
+      const piece = sheet(scene, {
+        x: x + 0.8,
+        y: (y + Y) / 2,
+        z: z + 0.12,
+        w,
+        d: 0.36,
+        tilt,
+        rise: PI / 2,
+        finish: end,
+        map: rib,
+        role: "arch",
+        span: 1.94,
+        phase: 2.37 * j + s,
+        from: s < 0 ? -1 : 1,
+      });
+      const spine = group(scene, x, y, z);
+      beam(spine, 0, 0, 1.6, Y - y, 0, 0.314, 0.226, cream);
+      if (j > 0) {
+        box(spine, 0, -y / 2, 0, 0.036, y, 0.046, "#ece2c9");
+        box(spine, 0, 0.18 - y, 0, 0.089, 0.37, 0.102, "#337883");
+      }
+      batch(spine);
+      updates.push((_, t) => {
+        piece.frame(t);
+        const u = ease((t - end + 0.05) / 0.38);
+        spine.visible = u > 0;
+        spine.rotation.x = ((1 - u) * PI) / 2;
+      });
     }
   }
-  for (let x of [-10, 10]) box(bridge, x, 0.22, 0, 1, 0.48, 0.62, paper);
-  print(bridge, -0.4, 0.73, 0.24, 2.12, 0.57, "中 正 橋", "#277575");
-  batch(bridge);
-  for (let x of [10.5, 16.5, 25.5, 31.5]) {
-    let pier = group(scene, x, -0.2, 0);
+  for (let x of [10.5, 15.5, 26.5, 31.5]) {
+    const pier = group(scene, x, -1.69, 0);
     for (let s of [-1, 1]) {
-      box(pier, 0, -0.85, 1.32 * s, 0.68, 1.71, 0.74, paper);
-      box(pier, 0, -1.26, 1.32 * s, 0.78, 0.34, 0.8, "#d0a975");
+      box(pier, 0, 0.68, 1.31 * s, 0.63, 1.43, 0.77, paper);
+      box(pier, 0, 0.2, 1.31 * s, 0.76, 0.26, 0.86, "#bc9e83");
     }
-    box(pier, 0, -0.19, 0, 1.01, 0.345, 4.18, cream);
-    box(pier, 0, -0.09, 0, 1.34, 0.135, 4.36, "#317d8a");
+    box(pier, 0, 1.32, 0, 1.01, 0.345, 4.18, cream);
+    box(pier, 0, 1.44, 0, 1.34, 0.135, 4.36, "#317d8a");
     batch(pier);
-    updates.push((xCar) => {
-      pier.visible = xCar > x - 15.2;
-    });
+    updates.push(
+      (_, t) =>
+        (pier.rotation.z =
+          ((1 - ease((t - roadTime(x) + 0.93) / 0.84)) * PI) / 2),
+    );
   }
-  updates.push((x) => {
-    bridge.rotation.x = (-PI / 2) * (1 - spring((x - 4.7) / 5.2));
-  });
+  const name = group(scene, 21, -0.07, 2.19);
+  print(name, 0, -0.25, 0.024, 2.38, 0.51, "中 正 橋", "#277575");
+  updates.push(
+    (_, t) => (name.rotation.x = ((1 - ease((t - 9.72) / 0.55)) * PI) / 2),
+  );
   // Foreground verge, cut in short sections so it can be culled.
   for (let i = -14; i < 114; i += 4) {
     if (i > 6 && i < 34) continue;
@@ -397,5 +427,5 @@ export function landscape(scene) {
       bed.visible = Math.abs(i - x) < 19;
     });
   }
-  return (x) => updates.forEach((f) => f(x));
+  return (x, t) => updates.forEach((f) => f(x, t));
 }

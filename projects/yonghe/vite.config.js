@@ -2,6 +2,7 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 import { readFileSync } from "node:fs";
 export default {
   base: "./",
+  server: { fs: { allow: [".", "../../data"] } },
   plugins: [
     viteSingleFile(),
     {

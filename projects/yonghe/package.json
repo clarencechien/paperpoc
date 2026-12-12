@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "紙雕遊永和 • A paper road from Taipei",
   "scripts": {
-    "test": "node scripts/check.mjs",
+    "test": "node scripts/creases.mjs && node scripts/check.mjs",
     "dev": "vite",
     "build": "vite build",
     "movie": "node scripts/movie.mjs && node scripts/soundtrack.mjs",

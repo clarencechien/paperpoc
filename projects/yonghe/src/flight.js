@@ -7,178 +7,275 @@ import {
   mesh,
   group,
   batch,
-  mat,
   cream,
-  red,
-  ink,
   paper,
+  red,
   gold,
   ease,
   clamp,
 } from "./paper";
 import { bridge, track, angle } from "./route";
-// Six joined paper facets. Two centre pleats tuck below the wings in flight.
-// At touchdown the same vertices open out to the corners of a road tile.
-function glider(parent, accent, paves = false) {
-  const root = group(parent),
-    body = group(root);
-  const geom = new T.BufferGeometry();
-  const points = new T.Float32BufferAttribute(new Float32Array(18 * 3), 3);
-  geom.setAttribute("position", points);
-  const colors = new T.Float32BufferAttribute(new Float32Array(18 * 3), 3);
-  geom.setAttribute("color", colors);
-  const wings = mesh(
-    body,
-    geom,
-    new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
-  );
-  wings.frustumCulled = false;
-  const mix = (a, b, t) => a + (b - a) * t;
-  const road = new T.Color("#79868b");
-  const inks = [paper, cream, accent, "#deb985", "#fff8e2", accent].map(
-    (c) => new T.Color(c),
-  );
-  const color = new T.Color();
-  function fold(f) {
-    let k = 0;
-    for (let s of [-1, 1]) {
-      const nose = [mix(0.98, 1.5, f), 0, 0],
-        heel = [mix(-0.49, -1.5, f), -0.3 * (1 - f), 0];
-      const elbow = [mix(-0.61, -1.5, f), 0.03 * (1 - f), s * mix(0.105, 1, f)];
-      const tip = [mix(-0.85, -1.5, f), 0.17 * (1 - f), s * mix(0.76, 2.1, f)];
-      const corner = [
-        mix(-0.38, 1.5, f),
-        0.133 * (1 - f),
-        s * mix(0.425, 2.1, f),
-      ];
-      for (const tri of [
-        [nose, heel, elbow],
-        [nose, elbow, tip],
-        [nose, tip, corner],
-      ]) {
-        color.copy(inks[k / 3]);
-        if (paves) color.lerp(road, f);
-        for (const v of tri) {
-          points.setXYZ(k, ...v);
-          colors.setXYZ(k++, color.r, color.g, color.b);
-        }
-      }
-    }
-    points.needsUpdate = colors.needsUpdate = true;
-    geom.computeVertexNormals();
+import { pattern } from "./crease";
+import { paving, reverse } from "./prints";
+
+const V = T.Vector3;
+const skins = new Map();
+function skin(map, back) {
+  const key = map.uuid + back.uuid;
+  if (!skins.has(key)) {
+    const m = new T.MeshLambertMaterial({ map, side: T.DoubleSide });
+    // UVs stay fixed throughout the fold. Only the reverse bears the flight stripes.
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.backInk = { value: back };
+      // Folded layers can coincide at 180°. Bias only raster depth, never the vertices.
+      shader.vertexShader =
+        "attribute float stackBias;\n" +
+        shader.vertexShader.replace(
+          "#include <project_vertex>",
+          `
+     #include <project_vertex>
+     gl_Position.z += stackBias * (float(gl_VertexID/3)+ (dot(normalMatrix * normal, -mvPosition.xyz)>0.0 ? 24. : 0.))*.00000029*gl_Position.w;
+   `,
+        );
+      shader.fragmentShader =
+        "uniform sampler2D backInk;\n" +
+        shader.fragmentShader.replace(
+          "#include <map_fragment>",
+          `vec4 printColor = gl_FrontFacing ? texture2D(map, vMapUv) : texture2D(backInk,vMapUv);
+    float rim=min(min(vMapUv.x,1.-vMapUv.x),min(vMapUv.y,1.-vMapUv.y));
+    printColor.rgb*=.73+.27*smoothstep(.0,.009,rim);
+    diffuseColor*=printColor;`,
+        );
+    };
+    skins.set(key, m);
   }
-  fold(0);
-  return { root, body, fold };
+  return skins.get(key);
+}
+// A single permanent piece. The front edge is the hinge for upright panels.
+// Position and rotation are in the parent building's local coordinate system.
+export function sheet(
+  parent,
+  {
+    w,
+    d,
+    map,
+    x,
+    y,
+    z,
+    finish,
+    phase = 0,
+    turn = 0,
+    rise = 0,
+    tilt = 0,
+    uv = [0, 0, 1, 1],
+    accent = red,
+    role = "wall",
+    bend = null,
+    span = 2.52,
+    from = 1,
+  },
+) {
+  const { pose, uv: coords } = pattern(w, d),
+    geo = new T.BufferGeometry();
+  const pos = new T.BufferAttribute(new Float32Array(coords.length * 1.5), 3);
+  geo.setAttribute("position", pos);
+  const bias = new T.BufferAttribute(new Float32Array(pos.count), 1);
+  geo.setAttribute("stackBias", bias);
+
+  geo.setAttribute(
+    "uv",
+    new T.Float32BufferAttribute(
+      coords.map((v, i) => uv[i % 2] + v * (uv[2 + (i % 2)] - uv[i % 2])),
+      2,
+    ),
+  );
+  const root = group(parent),
+    card = mesh(root, geo, skin(map, reverse(accent)));
+  card.name = "paper:" + role;
+  card.userData.finish = finish;
+  card.frustumCulled = false;
+  const target = new V(x, y, z),
+    rot = new T.Quaternion().setFromEuler(new T.Euler(0, turn, tilt, "ZXY"));
+  const fly = new T.Quaternion(),
+    dock = new T.Quaternion(),
+    offset = new V();
+  let last = -1;
+  function fold(f) {
+    if (f === last) return;
+    last = f;
+    pose(f, pos.array);
+    if (bend)
+      for (let i = 0; i < pos.count; i++)
+        pos.setZ(i, pos.getZ(i) + bend(pos.getX(i)) * ease((f - 0.65) / 0.35));
+    // Once the last fold opens the print sits flush above its backing.
+    // A constant clip-space offset would bury the sheet in distant views.
+    bias.array.fill(1 - ease((f - 0.84) / 0.16));
+    bias.needsUpdate = true;
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+  function frame(t) {
+    const u = clamp(1 + (t - finish) / span);
+    root.visible = u > 0;
+    if (!root.visible) return;
+    const f = ease((u - 0.412) / 0.39),
+      approach = (1 - ease(u / 0.84)) ** 1.78,
+      lift = ease((u - 0.79) / 0.21);
+    fold(f);
+    // The leading edge of a wall stays on the sill as the upper edge rises.
+    const a = rise * lift;
+    offset
+      .set(0, ((sin(a) - sin(rise)) * d) / 2, ((cos(rise) - cos(a)) * d) / 2)
+      .applyQuaternion(rot);
+    root.position.copy(target).add(offset);
+    const s = sin(phase),
+      b = cos(phase);
+    root.position.x -= from * (15.2 + 1.8 * b) * approach;
+    root.position.z +=
+      (1.6 + 2.6 * s) * approach +
+      (role === "road" ? -0.36 : 1.35) * s * sin(PI * approach);
+    root.position.y +=
+      (4.2 + b) * approach +
+      (1.47 + 0.26 * s) * sin(PI * approach) +
+      0.41 * d * sin(PI * f) +
+      1.68 * (1 - ease((u - 0.45) / 0.36));
+    fly.setFromEuler(
+      new T.Euler(
+        PI - 0.27 + 0.22 * sin(phase + 5 * u),
+        from < 0 ? PI : 0.12 * s,
+        -0.28 + 0.16 * sin(u * 5 + phase),
+        "YXZ",
+      ),
+    );
+    dock.setFromEuler(new T.Euler(a, 0, 0)).premultiply(rot);
+    root.quaternion.copy(fly).slerp(dock, ease((u - 0.4) / 0.31));
+  }
+  return { root, frame, card, fold };
+}
+export function arrival(x) {
+  return 4.5 + x / 2.5;
+}
+export function roadTime(x) {
+  if (x < 9) return arrival(x) - 1.02;
+  if (x < 36) return 7.39 + (x - 10.5) * 0.215;
+  if (x < 39) return 15.72;
+  return Math.min(40.7 + (x - 94) * 0.14, arrival(x) - 1.97);
 }
 export function flight(scene) {
   const tiles = [],
     escorts = [];
   for (let x = -7.5; x <= 97.5; x += 3) {
     const z = track(x),
-      fixed = x < 6,
-      river = bridge(x);
-    const g = group(scene, x, 0, z);
-    const road = group(g);
-    box(road, 0, -0.094, 0, 3, 0.176, 4.23, river ? "#4c686e" : "#816f5d");
-    box(road, 0, -0.019, 0, 3.001, 0.038, 4.2, "#79868b");
-    for (let s of [-1, 1]) {
-      box(road, 0, 0.007, s * 1.91, 3, 0.013, 0.05, cream);
-      box(road, 0, 0.01, s * 0.057, 3, 0.015, 0.042, "#fed17a");
+      fixed = x < 4,
+      river = bridge(x),
+      g = group(scene, x, 0, z);
+    // Use the identical chord along every seam, even in bends.
+    const left = track(x - 1.5),
+      right = track(x + 1.5);
+    const bend = (u) => left + (u / 3 + 0.5) * (right - left) - z;
+    const finish = fixed ? -1 : roadTime(x);
+    const halves = [];
+    for (const s of [-1, 1]) {
+      const kind = [43.5, 58.5, 73.5].includes(x)
+        ? "cross"
+        : (x + 1.5) % 9 === 0
+          ? "arrow"
+          : river
+            ? "plain"
+            : "drain";
+      const end = finish + (s < 0 ? -0.38 : 0);
+      const panel = sheet(g, {
+        x: 0,
+        y: 0,
+        z: s * 1.05,
+        w: 3,
+        d: 2.1,
+        map: paving(s, kind),
+        accent: s > 0 ? red : "#147c75",
+        finish: end,
+        phase: x * 0.8 + s * 2.3,
+        from: s < 0 && x > 32 ? -1 : 1,
+        role: "road",
+        bend,
+        span: 2.35,
+      });
+      const base = group(g, 0, 0, s * 2.1);
+      box(
+        base,
+        0,
+        -0.105,
+        -s * 1.05,
+        3,
+        0.19,
+        2.1,
+        river ? "#548288" : "#967046",
+      );
       if (!river) {
-        box(road, 0, 0.018, s * 2.245, 3, 0.1, 0.406, cream);
-        box(road, 0, 0.07, s * 2.113, 3, 0.01, 0.044, red);
+        box(base, 0, 0.005, s * 0.175, 3, 0.085, 0.35, paper);
+        box(base, 0, 0.054, s * 0.055, 3, 0.012, 0.066, red);
+        for (let k = -2; k <= 2; k++)
+          box(base, k * 0.6, 0.05, s * 0.175, 0.012, 0.009, 0.347, "#bfa67e");
       } else {
-        box(road, 0, -0.121, s * 2.106, 3, 0.164, 0.097, cream);
-        box(road, 0, 0.04, s * 2.052, 3, 0.087, 0.15, paper);
-        for (let j = -2; j <= 2; j++)
-          box(road, j * 0.6, 0.2, s * 2.057, 0.068, 0.37, 0.068, cream);
-        for (let h of [0.19, 0.37])
-          box(
-            road,
-            0,
-            h,
-            s * 2.062,
-            3,
-            0.052,
-            0.078,
-            h > 0.2 ? "#428894" : cream,
-          );
+        box(base, 0, -0.115, 0, 3, 0.16, 0.083, cream);
+        box(base, 0, 0.048, 0, 3, 0.11, 0.15, paper);
+        for (let k = -3; k <= 3; k++)
+          box(base, (k * 3) / 7, 0.194, 0, 0.046, 0.37, 0.054, cream);
+        for (let h of [0.2, 0.35])
+          box(base, 0, h, 0, 3, 0.051, 0.083, h > 0.25 ? "#458089" : cream);
       }
+      const pos = batch(base).geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++)
+        pos.setZ(i, pos.getZ(i) + bend(pos.getX(i)));
+      halves.push({ panel, base, end, s });
     }
-    for (let i of [-1, 1])
-      box(road, 0.74 * i, 0.008, -1, 0.73, 0.014, 0.055, cream);
-    if ([43.5, 58.5, 73.5].includes(x))
-      for (let j = -5; j <= 5; j++)
-        box(road, 0, 0.018, j * 0.336, 1.4, 0.021, 0.19, cream);
-    // Shear each edge to the same centreline sample as its neighbour.
-    const pos = batch(road).geometry.attributes.position;
-    for (let j = 0; j < pos.count; j++) {
-      let u = pos.getX(j);
-      pos.setZ(j, pos.getZ(j) + track(x + u) - z);
-    }
-    if (!fixed) tiles.push({ x, g, road, ...glider(g, "#fb783c", true) });
+    tiles.push({ x, g, halves });
   }
-  for (let i = 0; i < 5; i++)
-    escorts.push(glider(scene, [red, gold, "#44979c", red, gold][i]));
+  for (let i = 0; i < 3; i++) {
+    const accent = [red, gold, "#228877"][i];
+    const escort = sheet(scene, {
+      x: 0,
+      y: 0,
+      z: 0,
+      w: 1.52,
+      d: 1.73,
+      map: reverse(accent),
+      accent,
+      role: "escort",
+    });
+    escort.fold(0);
+    escorts.push(escort.root);
+  }
   return function move(t, x) {
-    for (const { x: X, g, road, root, fold } of tiles) {
-      const lead =
-        4.85 +
-        8.8 * (ease((x - 5) / 13) - ease((x - 18) / 19)) +
-        10 * ease((t - 35) / 7);
-      const a = (X - x - lead) / 7.8,
-        fly = clamp(a),
-        f = ease(1 - a * 3.3);
-      g.visible = a < 1.75;
-      road.visible = a <= 0;
-      root.visible = a > 0 && t > 2.65;
-      if (root.visible && g.visible) {
-        // Overtake the car, bank and settle on the centre line.
-        root.position.set(
-          -13 * a * a - 17 * (1 - ease((t - 2.65) / 2.95)),
-          3.92 * ease(fly * 1.32) + 0.008,
-          (1.1 + 1.48 * sin(X)) * sin(fly * 2.45) * fly,
-        );
-        root.rotation.y = angle(X) * (1 - fly);
-        root.rotation.z = -0.51 * sin(fly * PI);
-        root.rotation.x = 0.22 - 0.22 * f + 0.14 * sin(fly * PI * 1.6);
-        fold(f);
+    for (const tile of tiles) {
+      tile.g.visible = Math.abs(tile.x - x) < 25;
+      if (!tile.g.visible) continue;
+      for (const { panel, base, end, s } of tile.halves) {
+        panel.frame(t);
+        const latch = ease((t - end + 0.49) / 0.48);
+        base.visible = latch > 0;
+        base.position.y = -(1 - latch) * 0.44;
+        base.rotation.x = s * (latch - 1) * 0.36;
       }
     }
-    escorts.forEach(({ root }, i) => {
+    escorts.forEach((root, i) => {
       const tm = t * 0.86 + i * 1.91,
         exit = ease((t - 38 - i * 0.28) / 3);
-      const lead =
-        [0.8, 3.4, -1.1, 2.39, -2.44][i] + 1.8 * sin(0.78 * tm) + exit * 17;
-      const z = [-1.24, -0.74, 1.45, 1.73, -1.23][i] + 0.65 * cos(tm);
-      const X = x + lead - 14 * (1 - ease((t - 2.8 - 0.29 * i) / 2.36));
+      const X =
+        x +
+        [-1.3, 2.6, -3.35][i] +
+        1.3 * sin(0.78 * tm) +
+        exit * 17 -
+        16 * (1 - ease((t - 3.56 - 0.23 * i) / 2.48));
       root.position.set(
         X,
-        2.35 + 0.27 * i + 0.39 * sin(tm * 1.28) + exit * 3,
-        track(X) + z,
+        2.26 + 0.51 * i + 0.34 * sin(tm * 1.28) + exit * 3,
+        track(X) + [-0.84, 0.65, -0.24][i] + 0.59 * cos(tm),
       );
-      root.scale.setScalar([0.94, 0.78, 0.77, 0.65, 0.79][i]);
       root.rotation.set(
-        0.27 + 0.24 * sin(tm),
+        0.24 + 0.22 * sin(tm),
         angle(X) + 0.23 * sin(tm),
-        0.17 * cos(tm * 1.28),
+        0.14 * cos(tm * 1.28),
       );
     });
-  };
-}
-// Builders fly past the shops in short relays, touching the foot of the facade.
-export function messenger(scene, X, Z) {
-  const { root } = glider(scene, "#2d9a98");
-  root.scale.setScalar(0.78);
-  return (x) => {
-    let a = (X - x - 5.48) / 6.95;
-    root.visible = a > 0 && a < 1.65;
-    if (!root.visible) return;
-    root.position.set(
-      X - 10 * a * a,
-      0.12 + 3.35 * ease(a),
-      Z + (track(X) - Z) * ease(a),
-    );
-    root.rotation.set(0.38 * sin(a * PI), 0.42, -0.66 * sin(PI * clamp(a)));
   };
 }

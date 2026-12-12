@@ -1,3 +1,4 @@
+import { mapPanel } from "./map";
 import { chapters, duration } from "./route";
 import { score, sampleRate } from "./music";
 const $ = (id) => document.getElementById(id);
@@ -9,7 +10,16 @@ export function player(paint, size, adapt) {
     slider = document.querySelector("input"),
     menu = $("menu"),
     stop = $("stop");
-  let slow = 0;
+  const position = mapPanel(menu);
+  let slow = 0,
+    rate = 1;
+  $("rate").onclick = () => {
+    rate = rate === 1 ? 0.5 : 1;
+    $("rate").textContent = rate + "×";
+    $("rate").title = rate === 1 ? "半速播放" : "恢復原速";
+    $("rate").setAttribute("aria-pressed", rate !== 1);
+    music();
+  };
   let t = 0,
     playing = false,
     cover = true,
@@ -36,6 +46,7 @@ export function player(paint, size, adapt) {
     ctx.resume().catch(() => {});
     source = ctx.createBufferSource();
     source.buffer = buffer;
+    source.playbackRate.value = rate;
     source.connect(ctx.destination);
     source.start(0, t);
   }
@@ -63,6 +74,7 @@ export function player(paint, size, adapt) {
   }
   function render() {
     paint(t);
+    if (!menu.hidden) position(t);
     slider.value = t;
     slider.style.setProperty("--p", (100 * t) / duration + "%");
     document.querySelector("time").textContent = clock(t);
@@ -74,7 +86,7 @@ export function player(paint, size, adapt) {
       stop.querySelector("strong").textContent = place;
       stop.querySelector("span").textContent = street;
       stop.setAttribute("aria-label", place + "，選擇地標");
-      [...menu.children].forEach((b, i) =>
+      [...$("stations").children].forEach((b, i) =>
         b.setAttribute("aria-current", i === index),
       );
     }
@@ -83,7 +95,7 @@ export function player(paint, size, adapt) {
     if (!playing) return;
     slow = now - last > 60 ? slow + 1 : 0;
     if (slow === 7) adapt();
-    t = Math.min(duration, t + Math.max(0, now - last) / 1000);
+    t = Math.min(duration, t + (rate * Math.max(0, now - last)) / 1000);
     last = now;
     render();
     if (t === duration) run(false);
@@ -115,6 +127,7 @@ export function player(paint, size, adapt) {
   }
   function choose(open) {
     menu.hidden = !open;
+    if (open) position(t);
     stop.setAttribute("aria-expanded", open);
     show();
   }
@@ -126,7 +139,7 @@ export function player(paint, size, adapt) {
       choose(false);
       run(true);
     };
-    menu.append(b);
+    $("stations").append(b);
     let mark = document.createElement("i");
     mark.style.left = (100 * at) / duration + "%";
     $("marks").append(mark);

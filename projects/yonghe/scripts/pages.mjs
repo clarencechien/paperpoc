@@ -40,6 +40,7 @@ try {
   );
   await page.locator(".editions a").click();
   assert.equal(page.url(), base + "yonghe/");
+  await page.waitForFunction(() => typeof window.frame === "function");
   await page.waitForSelector("#editions a");
   const links = await page
     .locator("#editions a")

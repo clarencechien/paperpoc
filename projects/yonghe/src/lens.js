@@ -7,12 +7,12 @@ export function studio(canvas) {
   });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
-  const camera = new T.PerspectiveCamera(28, 1, 0.2, 130),
+  const camera = new T.PerspectiveCamera(28, 1, 0.8, 130),
     scene = new T.Scene();
   scene.background = new T.Color("#e6cfaa");
   const sun = new T.DirectionalLight("#fff0d8", 2.12);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1536, 1536);
   Object.assign(sun.shadow.camera, {
     left: -15,
     right: 15,
@@ -26,7 +26,7 @@ export function studio(canvas) {
   const fill = new T.DirectionalLight("#fff3e7", 0.62);
   fill.position.set(6, 4, 9);
   scene.add(
-    new T.HemisphereLight("#fff9eb", "#eebbb0", 1.77),
+    new T.HemisphereLight("#fff9eb", "#eebbb0", 1.69),
     sun,
     sun.target,
     fill,
@@ -69,7 +69,7 @@ export function studio(canvas) {
   float defocus=smoothstep(.225,.545,abs(st.y-.50));
   vec3 col=texture2D(tex,uv).rgb;
   if(defocus>.01){
-    vec2 stepUV=defocus*min(res.x,res.y)*.007/res;
+    vec2 stepUV=defocus*min(res.x,res.y)*.010/res;
     for(int i=1;i<=16;i++){
      float a=float(i)*2.399963;
      col+=texture2D(tex,uv+stepUV*sqrt(float(i)/16.)*vec2(cos(a),sin(a))).rgb;
@@ -78,11 +78,11 @@ export function studio(canvas) {
   }
   float fiber=texture2D(grain,uv*res/512.).r-.5;
   float mottling=texture2D(grain,uv*res/1390.).r-.5;
-  col=col*(1.035-.21*dot(uv-.5,uv-.5))+.003;
+  col=col*(1.005-.21*dot(uv-.5,uv-.5))+.003;
   col=pow(col,vec3(1.045));
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
-  gl_FragColor.rgb+=.135*fiber+.064*mottling;
+  gl_FragColor.rgb+=.065*fiber+.032*mottling;
  }`,
   });
   post.add(new T.Mesh(new T.PlaneGeometry(2, 2), shader));

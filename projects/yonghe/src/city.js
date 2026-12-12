@@ -1,4 +1,6 @@
 import {
+  T,
+  mesh,
   PI,
   cos,
   sin,
@@ -8,7 +10,6 @@ import {
   disc,
   beam,
   print,
-  shadow,
   batch,
   cream,
   paper,
@@ -23,7 +24,8 @@ import {
   spring,
 } from "./paper";
 import { tree, bush, park } from "./landscape";
-import { messenger } from "./flight";
+import { sheet, arrival } from "./flight";
+import { facade, detail, banner, masonry } from "./prints";
 import { track, angle } from "./route";
 const brick = "#bd5540",
   turq = "#318a85",
@@ -139,60 +141,112 @@ function apartment(p, w, floors, c, base = 0) {
     }
   }
 }
+
+function display(g, x, y, z, w, h, map) {
+  return mesh(
+    g,
+    new T.PlaneGeometry(w, h),
+    new T.MeshLambertMaterial({ map }),
+    x,
+    y,
+    z,
+  );
+}
+function steamers(p) {
+  for (let j = 0; j < 3; j++) {
+    const x = -1.78 + j * 0.75,
+      h = 0.915 + 0.118 * (j === 1 ? 4 : 2);
+    for (let y = 0.94; y < h; y += 0.118) {
+      disc(p, x, y, 0.415, 0.344, tea, 0.114, 20).rotation.x = -PI / 2;
+      disc(p, x, y + 0.045, 0.415, 0.348, wood, 0.022, 20).rotation.x = -PI / 2;
+    }
+    const lid = new T.CircleGeometry(0.332, 36);
+    mesh(
+      p,
+      lid,
+      new T.MeshLambertMaterial({ map: detail(4) }),
+      x,
+      h,
+      0.415,
+    ).rotation.x = -PI / 2;
+  }
+  for (let j = 0; j < 3; j++) {
+    const x = 0.54 + j * 0.61;
+    disc(p, x, 0.56, 0.22, 0.234, brick, 0.063, 16).rotation.x = -PI / 2;
+    for (const d of [-0.15, 0.15])
+      box(p, x + d, 0.31, 0.22, 0.044, 0.49, 0.08, ink);
+  }
+  print(p, 2.42, 1.08, 0.32, 0.475, 1.37, "外帶", red, cream, true);
+}
 function shop(g, w, label, c, side) {
-  apartment(g, w, pick([1, 2, 2, 3]), pick(walls), 2.32);
-  box(g, 0, 1.17, -1.8, w, 2.34, 2, wood);
-  box(g, 0, 1.13, -0.76, w - 0.14, 1.91, 0.05, navy);
+  const soy = label === "世界豆漿大王";
   for (let s of [-1, 1])
     box(g, s * (w * 0.5 - 0.132), 1.11, 0.04, 0.236, 2.22, 0.285, cream);
   box(g, 0, 0.071, -0.46, w, 0.146, 1.71, paper);
-  box(g, 0, 2.12, 0, w, 0.449, 0.57, wood);
-  print(g, 0, 2.14, 0.36, w - 0.11, 0.71, label, c, c === gold ? ink : cream);
-  awning(g, 0, 1.81, 0.12, w - 0.18, c);
-  box(g, 0, 0.485, 0, w * 0.68, 0.74, 0.55, c);
-  for (let i = 0; i < 3; i++)
-    box(g, 0, 0.3 + i * 0.24, 0.28, w * 0.621, 0.028, 0.046, paper);
-  box(g, 0, 0.892, 0, w * 0.745, 0.132, 0.7, tea);
-  for (let j = 0; j < 9; j++) {
-    let x = (j - 4) * w * 0.071;
-    disc(
-      g,
-      x,
-      1.041,
-      0.009,
-      0.122,
-      j % 3 === 0 ? cream : gold,
-      0.206,
-      10,
-    ).rotation.x = PI / 2;
+  if (soy) {
+    box(g, -0.93, 0.46, 0.23, 2.84, 0.78, 0.58, cream);
+    box(g, -0.93, 0.86, 0.23, 3, 0.107, 0.68, green);
+    for (let j = 0; j < 11; j++)
+      box(g, -2.29 + 0.264 * j, 0.46, 0.53, 0.014, 0.67, 0.013, tea);
+    for (let j = 0; j < 4; j++)
+      box(g, -0.91, 0.18 + 0.18 * j, 0.53, 2.84, 0.013, 0.013, tea);
+    steamers(g);
+  } else {
+    awning(g, 0, 1.79, 0.08, w - 0.22, c);
+    for (let s of [-1, 1]) lantern(g, s * (w / 2 - 0.39), 1.146, 0.65, 0.76);
+    if (label === "韓國街") {
+      for (let j = 0; j < 7; j++) {
+        const x = (j - 3) * 0.44;
+        cut(
+          g,
+          [
+            [-0.24, 0.98],
+            [-0.13, 1.25],
+            [0.13, 1.25],
+            [0.24, 0.98],
+            [0.15, 0.93],
+            [0.145, 0.53],
+            [-0.145, 0.53],
+            [-0.15, 0.93],
+          ],
+          [paper, red, navy, tea, green][j % 5],
+          x,
+          0,
+          0.34,
+          0.065,
+        );
+      }
+      box(g, 0, 1.29, 0.34, 3.33, 0.05, 0.06, wood);
+    }
   }
   if (side)
-    print(g, -w * 0.5 + 0.12, 3.39, 0.69, 0.65, 2.06, side, red, cream, true);
-  for (let s of [-1, 1]) lantern(g, s * (w / 2 - 0.33), 1.095, 0.739, 0.8);
+    print(g, -w * 0.5 + 0.31, 3.55, 0.51, 0.58, 2.15, side, red, cream, true);
 }
 function metro(g) {
   const w = 5.24;
-  apartment(g, w, 2, "#d4b68e", 2.6);
   for (let s of [-1, 1]) {
     box(g, s * 2.42, 1.23, -0.85, 0.39, 2.5, 2.38, paper);
     box(g, s * 1.63, 1, -0.86, 0.175, 2, 1.93, "#bbd3c8");
+    for (let j = 0; j < 6; j++)
+      box(g, s * 2.42, 0.35 + j * 0.36, 0.355, 0.36, 0.016, 0.015, "#bf9f7d");
   }
   box(g, 0, 1.2, -2.08, w, 2.4, 0.08, ink);
-  for (let i = 0; i < 8; i++)
+  for (let i = 0; i < 9; i++) {
     box(
       g,
       0,
-      0.08 + i * 0.113,
-      -0.21 * i,
-      3.99,
-      0.138,
-      0.214,
+      0.159 - i * 0.068,
+      -0.22 * i,
+      4,
+      0.116,
+      0.229,
       i % 2 ? blue : navy,
     );
+    box(g, 0, 0.214 - i * 0.068, -0.22 * i + 0.094, 4, 0.016, 0.022, paper);
+  }
   for (let x of [-1.06, 0.86])
-    box(g, x, 0.85, -0.668, 0.154, 0.12, 2.47, paper).rotation.x = 0.425;
-  box(g, 0, 2.42, -1, w + 0.28, 0.38, 3.55, navy);
-  print(g, -0.28, 2.36, 0.81, 4.27, 0.646, "頂溪站  Dingxi", navy);
+    box(g, x, 0.69, -0.668, 0.113, 0.094, 2.3, paper).rotation.x = -0.29;
+  box(g, 0, 2.46, -1, w + 0.28, 0.18, 3.55, navy);
   print(g, 2.146, 2.36, 0.81, 0.564, 0.646, "2", cream, navy);
   box(g, 0, 2.021, 0.763, w, 0.092, 0.16, "#f48c28");
   box(g, -2.45, 1.66, 0.77, 0.094, 3.32, 0.094, navy);
@@ -205,7 +259,14 @@ function market(p) {
       box(p, x, y, -0.14, 0.45, 0.19, 0.48, gold);
     print(p, x, 1.62, 0.101, 0.431, 2.15, "永平路", green, cream, true);
   }
-  box(p, 0, 3.33, -0.11, 6.31, 0.44, 0.53, brick);
+  for (let i = 0; i < 3; i++) {
+    for (let j of [-1, 1]) {
+      const side = group(p, j * 2.04, 0, -1.64 - i * 1.64);
+      side.rotation.y = -j * 1.1;
+      display(side, 0, 1.72, 0, 1.72, 3.52, facade([0, 3, 5][i]));
+      awning(side, 0, 1.73, 0.02, 1.67, [red, green, gold][i]);
+    }
+  }
   for (let x of [-1.5, -0.5, 0.5, 1.5]) {
     disc(p, x, 3.36, 0.22, 0.642, gold, 0.112);
     disc(p, x, 3.36, 0.292, 0.57, red, 0.066);
@@ -228,7 +289,7 @@ function market(p) {
     lantern(p, j * 0.57, y - 0.219, -0.17, 0.68);
   }
   for (let i = -1; i <= 1; i++) {
-    let g = group(p, i * 1.56, 0, -1.48 - Math.abs(i) * 0.82),
+    let g = group(p, i * 1.46, 0, i === 0 ? -5.19 : -1.63),
       c = [gold, turq, red][i + 1];
     box(g, 0, 0.54, 0, 1.38, 0.79, 0.78, c);
     for (let s of [-1, 1]) {
@@ -252,8 +313,6 @@ function market(p) {
   }
 }
 function library(p) {
-  box(p, 0, 2.14, -1.94, 8.3, 4.28, 3.89, "#d69b72");
-  box(p, 0, 4.33, -1.88, 8.67, 0.18, 4.29, paper);
   for (let j = 0; j < 4; j++) {
     box(p, 0, 1.13 + j * 0.861, 0.04, 8.17, 0.51, 0.108, navy);
     box(p, 0, 0.81 + j * 0.861, 0.125, 8.39, 0.133, 0.24, cream);
@@ -268,7 +327,12 @@ function library(p) {
     box(p, 0, 0.087 + j * 0.122, 1.24 - j * 0.159, 3.65, 0.15, 0.295, paper);
   for (let x of [-1.64, 1.64]) box(p, x, 1.13, 1, 0.16, 2.26, 0.16, cream);
   box(p, 0, 2.244, 0.954, 4.8, 0.16, 1.36, cream);
-  print(p, 0, 2.15, 1.68, 4.31, 0.63, "國立臺灣圖書館", brick);
+  for (let j = -4; j <= 4; j++)
+    box(p, j * 0.509, 2.33, 1, 0.075, 0.075, 1.385, cream);
+  for (let j = 0; j < 4; j++)
+    box(p, 0, 1.22 + j * 0.86, 0.166, 8.24, 0.056, 0.11, "#dbb288");
+  box(p, -2.68, 4.53, -2.81, 2.31, 0.52, 1.9, tea);
+  box(p, -2.68, 4.81, -2.81, 2.46, 0.084, 2.11, paper);
 }
 function scooter(p, x, z, c) {
   const g = group(p, x, 0, z);
@@ -302,18 +366,245 @@ function scooter(p, x, z, c) {
 }
 export function city(scene) {
   const updates = [];
-  function pop(x, z, make, plane = false, delay = 0) {
+
+  function pop(x, z, make, delay = 0) {
     let root = group(scene, x, -0.083, z),
       g = group(root);
     root.rotation.y = angle(x);
     make(g);
     batch(g);
-    const fly = plane ? messenger(scene, x, z) : null;
-    updates.push((now, t) => {
-      if (fly) fly(now);
-      let f = x < 8 ? 1 : spring((now - x + 5.57 - delay) / 3.69);
+    updates.push((now) => {
+      const f = x < 8 ? 1 : spring((now - x + 5.57 - delay) / 3.69);
       root.visible = Math.abs(x - now) < 24 && f > 0;
       g.rotation.x = ((f - 1) * PI) / 2;
+    });
+  }
+  // Cut up the printed elevations BEFORE folding them. Each atlas rectangle
+  // belongs to one plane for its entire flight, hinge motion and final pose.
+  function block(x, z, w, name, c, side, style) {
+    const station = name === "頂溪站",
+      lib = name === "國立臺灣圖書館",
+      gate = name === "樂華夜市",
+      soy = name === "世界豆漿大王";
+    const end = x < 8 ? -4 : arrival(x) - 0.49;
+    const root = group(scene, x, -0.084, z);
+    root.rotation.y = angle(x);
+    const parts = [],
+      folds = [];
+    let id = 0;
+    function part(o, dt) {
+      const phase = x * 0.36 + id++ * 2.4;
+      parts.push(
+        sheet(root, {
+          finish: end + dt,
+          span: 2.46 + 0.22 * sin(phase),
+          phase,
+          accent: id % 2 ? c : green,
+          from: id % 3 === 0 ? -1 : 1,
+          ...o,
+        }),
+      );
+    }
+    function hinge(y, z, t, build) {
+      const hinge = group(root, 0, y, z),
+        g = group(hinge, 0, -y, -z);
+      build(g);
+      batch(g);
+      folds.push({ hinge, t: end + t });
+    }
+    const h = lib
+      ? 4.28
+      : station
+        ? 5.86
+        : soy
+          ? 4.87
+          : 4.27 + ((style + 1) % 3) * 0.43;
+    const base = station ? 2.6 : 2.32,
+      d = lib ? 4.06 : 2.92;
+    if (!gate) {
+      const n = lib ? 3 : 2,
+        off = lib ? 0 : base;
+      const face = lib
+        ? masonry("#ecbd92")
+        : facade(style, 0, style === 2 ? 0.98 : 0.642);
+      for (let j = 0; j < n; j++) {
+        const mid = (j + 0.5) / n - 0.5;
+        part(
+          {
+            x: mid * w,
+            y: (h + off) / 2,
+            z: 0,
+            w: w / n,
+            d: h - off,
+            map: face,
+            uv: [j / n, 0, (j + 1) / n, 1],
+            rise: PI / 2,
+          },
+          -0.65 + 0.26 * j,
+        );
+        part(
+          {
+            x: mid * w,
+            y: h,
+            z: -d / 2,
+            w: w / n,
+            d,
+            map: detail(style % 2 || lib ? 1 : 0),
+            role: "roof",
+          },
+          -0.05 + 0.16 * j,
+        );
+      }
+      for (let s of [-1, 1]) {
+        part(
+          {
+            x: (s * w) / 2,
+            y: h / 2,
+            z: -d / 2,
+            w: d,
+            d: h,
+            map: masonry(style % 2 ? "#c48162" : "#e9d4b0"),
+            turn: (s * PI) / 2,
+            rise: PI / 2,
+            role: "return",
+          },
+          -1.25 + s * 0.19,
+        );
+      }
+      if (!lib && !station) {
+        for (let j = 0; j < 2; j++)
+          part(
+            {
+              x: ((j - 0.5) * w) / 2,
+              y: base / 2,
+              z: soy ? -0.54 : -0.26,
+              w: w / 2,
+              d: base,
+              map: soy ? facade(4, 0.388) : facade(style, 0.63),
+              uv: [j * 0.5, 0, j * 0.5 + 0.5, 1],
+              rise: PI / 2,
+            },
+            -1.35 + 0.31 * j,
+          );
+      }
+      hinge(off, 0, -0.31, (g) => {
+        for (let j of [-1, 1])
+          box(
+            g,
+            j * w * 0.493,
+            (h + off) / 2,
+            0.015,
+            0.091,
+            h - off,
+            0.136,
+            paper,
+          );
+        box(g, 0, h - 0.022, 0.016, w + 0.124, 0.113, 0.22, cream);
+        box(g, 0, h, -d, w + 0.1, 0.114, 0.14, cream);
+        if (!lib) {
+          const y = off + (h - off) * 0.46;
+          box(g, 0, y, 0.145, w, 0.094, 0.345, paper);
+          box(g, 0, y + 0.27, 0.268, w, 0.042, 0.05, wood);
+          for (let j = 0; j <= 14; j++)
+            box(
+              g,
+              w * (j / 14 - 0.5),
+              y + 0.14,
+              0.266,
+              0.022,
+              0.276,
+              0.033,
+              green,
+            );
+          for (let i of [-1, 1]) {
+            box(g, i * w * 0.308, y + 0.139, 0.15, 0.42, 0.19, 0.23, brick);
+            for (let k of [-1, 0, 1])
+              disc(
+                g,
+                i * w * 0.308 + k * 0.122,
+                y + 0.284 + 0.067 * cos(k * 2),
+                0.149,
+                0.102,
+                k === 0 ? green : "#7f9f51",
+                0.142,
+                10,
+              );
+          }
+          box(g, w * 0.29, off + 0.41, 0.112, 0.61, 0.355, 0.26, cream);
+          disc(g, w * 0.29, off + 0.41, 0.263, 0.126, blue, 0.045, 18);
+          tank(g, -w * 0.31, h, -1.74);
+        }
+      });
+    }
+    if (gate) {
+      for (let j of [-1, 1])
+        part(
+          {
+            x: j * 1.565,
+            y: 3.34,
+            z: -0.036,
+            w: 3.13,
+            d: 0.74,
+            map: masonry(brick),
+            rise: PI / 2,
+            role: "architrave",
+          },
+          -0.39 + 0.15 * j,
+        );
+      for (let j of [-1, 1])
+        part(
+          {
+            x: j * 1.6,
+            y: 0.118,
+            z: -3.37,
+            w: 3.2,
+            d: 6.74,
+            map: masonry("#b99976"),
+            role: "lane",
+          },
+          -1.46 + j * 0.32,
+        );
+      hinge(0, 0, -0.48, market);
+    } else if (lib) {
+      hinge(0, 0, -0.51, library);
+    } else
+      hinge(0, 0, -0.81, (g) =>
+        station ? metro(g) : shop(g, w, name, c, side),
+      );
+    if (!gate) {
+      let width = lib ? 4.31 : station ? 4.27 : w - 0.09;
+      const map = banner(
+        station ? "頂溪站  Dingxi" : name,
+        c,
+        c === gold ? ink : cream,
+      );
+      const n = width > 3.25 ? 2 : 1;
+      for (let j = 0; j < n; j++)
+        part(
+          {
+            x: (station ? -0.28 : 0) + width * ((j + 0.5) / n - 0.5),
+            y: station ? 2.36 : 2.145,
+            z: station ? 0.83 : lib ? 1.68 : 0.36,
+            w: width / n,
+            d: lib ? 0.63 : station ? 0.645 : 0.736,
+            map,
+            uv: [j / n, 0, (j + 1) / n, 1],
+            rise: PI / 2,
+            role: "sign",
+            span: 2.09,
+          },
+          0.08 + j * 0.19,
+        );
+    }
+    updates.push((now, t) => {
+      root.visible = Math.abs(now - x) < 24;
+      if (!root.visible) return;
+      for (const p of parts) p.frame(t);
+      for (const { hinge, t: at } of folds) {
+        const a = spring((t - at + 0.59) / 0.83);
+        hinge.visible = a > 0;
+        hinge.rotation.x = ((a - 1) * PI) / 2;
+      }
     });
   }
   // Distant blocks create a continuous, denser second row.
@@ -325,10 +616,10 @@ export function city(scene) {
       x,
       track(x) - 10 - rnd() * 2,
       (g) => apartment(g, 4.97, h, pick(walls)),
-      false,
-      -3.8,
+      -5.8,
     );
   }
+  let shopIndex = 0;
   for (let [x, w, name, c, side] of [
     [-6, 4.46, "南門書局", turq],
     [-1.42, 4.51, "臺北郵局", green, "郵局"],
@@ -342,13 +633,21 @@ export function city(scene) {
     [71.78, 3.2, "鹽酥雞", red],
     [76, 4.93, "永貞麵包店", turq],
   ])
-    pop(x, track(x) - 3.85, (g) => shop(g, w, name, c, side), x > 8 && w > 3.6);
-  pop(46.52, track(46.52) - 3.62, metro, true);
-  pop(67, track(67) - 3.31, market, true);
-  pop(86, -7.26, library, true);
-  pop(86, -2.59, park, false, -0.51);
+    block(
+      x,
+      track(x) - 3.85,
+      w,
+      name,
+      c,
+      side,
+      [3, 1, 5, 0, 1, 3, 1, 5, 0, 1, 3][shopIndex++],
+    );
+  block(46.52, track(46.52) - 3.62, 5.24, "頂溪站", navy, null, 2);
+  block(67, track(67) - 3.31, 6.31, "樂華夜市", red, null, 1);
+  block(86, -7.26, 8.3, "國立臺灣圖書館", brick, null, 1);
+  pop(86, -2.59, park, -4.3);
   for (let x of [94.5, 98, 101.5])
-    pop(x, -4, (p) => apartment(p, 3.4, 3, pick(walls)), false, -17);
+    pop(x, -4, (p) => apartment(p, 3.4, 3, pick(walls)), -17);
   for (let x of [92, 94, 96, 98, 100])
     pop(
       x,
@@ -357,11 +656,10 @@ export function city(scene) {
         tree(p, 0, 0, 3.44 + rnd(), pick([1, 3, 4]));
         bush(p, 0.36, 0.41, 0.87);
       },
-      false,
       -17,
     );
   for (let x of [
-    -8, -4, 0.93, 5.86, 7.4, 34.62, 40.55, 49.18, 53.16, 60.39, 63.68, 70.2,
+    -8, -4, 0.93, 5.86, 7.4, 34.62, 41.16, 49.18, 53.16, 60.39, 63.68, 70.2,
     73.45, 78.93, 81, 95, 98,
   ]) {
     pop(
@@ -372,7 +670,6 @@ export function city(scene) {
         for (let i = -1; i <= 1; i++)
           bush(p, i * 0.51, 0.41, 0.36 + rnd() * 0.31);
       },
-      false,
       -1.1,
     );
   }

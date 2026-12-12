@@ -19,6 +19,7 @@ try {
     window.offline = true;
   });
   await page.setContent(readFileSync("dist/index.html", "utf8"));
+  await page.waitForFunction(() => typeof window.frame === "function");
   const enc = spawn(
     "ffmpeg",
     [
@@ -36,9 +37,9 @@ try {
       "-c:v",
       "libx264",
       "-preset",
-      "fast",
+      "medium",
       "-crf",
-      "16",
+      "21",
       "-pix_fmt",
       "yuv420p",
       "-movflags",

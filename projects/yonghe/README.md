@@ -6,11 +6,15 @@
 
 一張平攤的朱紅色紙樣，先立起車門，再闔上車頂。小郵車沿著紙飛機鋪出的路穿過新店溪，跟著街角的豆漿店、捷運站與夜市招牌，抵達四號公園。全長 44 秒，使用 Three.js、Canvas 印字、Web Audio 和程式生成的幾何。
 
+![飛機攤成車道、豆漿店牆面及招牌的連續畫格](docs/unfold.jpg)
+
+把播放進度拉到 5 至 6 秒，跟著機頭的紅色邊條，能看到同一張紙上的白箭頭轉回朝上。16 至 20 秒看世界豆漿大王，先是店內和側牆，再來是樓上窗面、屋頂和招牌。
+
 ## 播放和編輯
 
-下載單檔 HTML 後，用支援 WebGL 2 的瀏覽器開啟，點「開始旅程」。點左上角地名選站，點畫面或按空白鍵暫停，左右鍵前後跳三秒。拖曳底部時間軸可檢查每個摺痕。低效能裝置可看 MP4。
+下載單檔 HTML 後，用支援 WebGL 2 的瀏覽器開啟，點「開始旅程」。點左上角地名展開路線圖和選站清單，點畫面或按空白鍵暫停，左右鍵前後跳三秒。按 1× 切到半速（配樂也跟著放慢），拖曳底部時間軸可逐步檢查摺痕。低效能裝置可看 MP4。
 
-從原始碼啟動需要 Node.js 22.12 以上與 npm。
+從原始碼啟動需要 Node.js 22.12 以上與 npm。請保留儲存庫根目錄的 data 資料夾，建置會讀取原作的紙紋與圖集。
 
 ```sh
 cd projects/yonghe
@@ -25,8 +29,9 @@ npm run build
 | --- | --- | --- |
 | 地標、車速、路形 | src/route.js | chapters 設定秒數和兩行地名，distance 回傳行車位置，track 決定道路中心 |
 | 車子 | src/car.js | 每個面板有自己的轉軸，可換色、改車窗輪廓或調動作起始時間 |
-| 飛機與鋪路 | src/flight.js | glider 定義機翼和攤開的三角面，flight 排定接力，messenger 飛往街角 |
-| 商店與公園 | src/city.js、src/landscape.js | 用 pop 註冊一棟或一組建築，自動按車距翻起。固定件用 batch 合併，動件另設群組 |
+| 飛機與鋪路 | src/crease.js、src/flight.js | pattern 裁出摺線與 UV，sheet 更新同一張紙的位置，roadTime 排定兩側車道的落點和時間 |
+| 商店與公園 | src/city.js、src/landscape.js | block 排定立面、側牆、屋頂與招牌的飛行。hinge 安裝騎樓、陽台與櫃台。遠景和樹木用 pop |
+| 印刷與地圖 | src/prints.js、src/map.js | 調整店面圖集裁切、柏油標線與路線定位。地圖由 scripts/map.py 重建 |
 | 用紙、燈光、鏡頭 | src/paper.js、src/lens.js、src/main.js | 色票、裁切、印字、紙紋與景深分開調整。draw 接收焦點、方位、俯角和距離 |
 | 聲音、控制介面 | src/music.js、src/player.js、src/style.css | 樂句與紙聲共用固定取樣，播放列取用 chapters，修改片長時一併調整樂句 |
 
@@ -51,7 +56,7 @@ npm run movie
 W=1920 H=1080 FPS=24 npm run movie
 ```
 
-測試會檢查車速連續、網頁控制、換站與重播，並將橫直構圖與抽格存入 frames。輸出預設為 960 × 540、15 fps，保留紙偶逐格動畫的節奏。Yonghe.mp4 是無聲中間檔，Paper-Yonghe.mp4 是混音成片。匯出程式會覆寫同名檔案。只換音樂可執行 `node scripts/soundtrack.mjs`。
+測試會檢查摺線接合、三角形邊長、正面印刷定位、倒帶前後的網格、車速連續、路線定位、網頁控制、換站與重播，並將橫直構圖與抽格存入 frames。輸出預設為 960 × 540、15 fps，保留紙偶逐格動畫的節奏。Yonghe.mp4 是無聲中間檔，Paper-Yonghe.mp4 是混音成片。匯出程式會覆寫同名檔案。只換音樂可執行 `node scripts/soundtrack.mjs`。
 
 [沿途考據與工具選擇](docs/route.md) · [美術設定](ART.md)
 
@@ -59,10 +64,10 @@ W=1920 H=1080 FPS=24 npm run movie
 
 從這個目錄執行 `npm run pages`，會將網頁直接建置到儲存庫的 `yonghe/index.html`，保留同層的影片，並加上回首頁和 MP4 的相對連結。執行 `npm run test:pages` 可在本機模擬子路徑，驗證兩頁導覽、動畫啟動與不支援 WebGL 時的影片連結。一般的 `npm run build` 仍會產生可獨立播放的離線版。不要直接把開發用的 index.html 當成發布檔。
 
-如有重製成片，再執行以下指令壓縮成網頁播放版，保留 H.264 畫面與 AAC 配樂。
+如有重製成片，將含 H.264 畫面與 AAC 配樂的檔案複製到發布位置。
 
 ```sh
-ffmpeg -i Paper-Yonghe.mp4 -c:v libx264 -crf 22 -preset slow -pix_fmt yuv420p -c:a copy -movflags +faststart ../../yonghe/film.mp4
+cp Paper-Yonghe.mp4 ../../yonghe/film.mp4
 ```
 
 發布位置是 gh-pages 分支根目錄。將原始碼與建置結果一起提交至 main，確認 gh-pages 可以快轉後同步更新。既有《紙上歸途》使用根目錄的 index.html，兩部作品有各自的路徑。

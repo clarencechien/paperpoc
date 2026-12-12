@@ -80,7 +80,9 @@
       <button id="stop" aria-controls="menu" aria-expanded="false">
         <small></small><strong></strong><span></span>
       </button>
-      <nav id="menu" hidden aria-label="跳至地標"></nav>
+      <nav id="menu" hidden aria-label="路線圖與地標">
+        <div id="stations"></div>
+      </nav>
       <div id="bar">
         <button id="play" aria-label="播放"></button>
         <button id="restart" aria-label="從頭播放" title="從頭播放">
@@ -101,6 +103,14 @@
           />
         </div>
         <time id="total">0:44</time>
+        <button
+          id="rate"
+          title="半速播放"
+          aria-label="半速播放"
+          aria-pressed="false"
+        >
+          1×
+        </button>
         <button id="audio" aria-label="音效"></button>
         <button id="full" aria-label="全螢幕" title="全螢幕">
           <svg viewBox="0 0 24 24">
