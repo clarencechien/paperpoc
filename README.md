@@ -2,6 +2,8 @@
 
 [開啟 GitHub Pages 播放頁](https://clarencechien.github.io/paperpoc/)　·　[下載 720p MP4](./taipei-yonghe.mp4)　·　[下載 1080p MP4](./taipei-yonghe-1080.mp4)
 
+另有 44 秒的 [《紙雕遊永和》互動版](https://clarencechien.github.io/paperpoc/yonghe/)　·　[觀看 MP4](./yonghe/film.mp4)　·　[Three.js 原始碼與部署說明](./projects/yonghe/README.md)。小郵車從臺北出發，沿中正橋、頂溪與樂華夜市開往四號公園。
+
 每一幕從平放的黑白鉛筆線稿開始。機群飛抵後沿摺線展翼，以各自的紙片組出牆面、屋頂、陽台、騎樓、車道、河面、橋墩及兩道橋拱。十三架小紙飛機先拼出小黃的平面車模印刷稿，接著車門、擋風玻璃、引擎蓋與車尾共用鉸鏈摺起。全片以三維座標、深度測試與移動光影逐格算繪。
 
 播放頁可以直接跳到[中正橋](https://clarencechien.github.io/paperpoc/?scene=bridge)或[永和](https://clarencechien.github.io/paperpoc/?scene=yonghe)，也可[展開三幕的鉛筆稿、拼裝與完成畫面](https://clarencechien.github.io/paperpoc/#assembly)。街景是按行程取景的縮尺紙模型。店面、瓦頂、樹冠與小黃使用 ImageGen 製作的模型攝影風格圖材。側牆另使用 [ambientCG / CC0Textures 的 Bricks25 實拍磚紋](https://ambientcg.com/view?id=Bricks025)，採用 [scikit-image 發布的 CC0 版本](https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/_fetchers.py)。

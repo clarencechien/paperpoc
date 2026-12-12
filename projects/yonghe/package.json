@@ -1,0 +1,24 @@
+{
+  "name": "paper-yonghe",
+  "version": "1.0.0",
+  "description": "紙雕遊永和 • A paper road from Taipei",
+  "scripts": {
+    "test": "node scripts/check.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "movie": "node scripts/movie.mjs && node scripts/soundtrack.mjs",
+    "pages": "vite build --mode pages --outDir ../../yonghe",
+    "test:pages": "node scripts/pages.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.2",
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "private": true
+}
