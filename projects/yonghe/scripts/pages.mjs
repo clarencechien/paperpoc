@@ -14,6 +14,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1080, height: 660 },
   });
+  page.setDefaultTimeout(90000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/*", (route) => {
@@ -52,6 +53,18 @@ try {
     () => document.querySelector("input").valueAsNumber > 0,
   );
   assert(await page.locator("#editions").isHidden());
+  await page.goto("about:blank");
+  await page.goto(base + "yonghe/#library");
+  await page.waitForSelector("#back");
+  assert.equal(
+    await page.locator('#models [aria-pressed="true"]').textContent(),
+    "圖書館",
+  );
+  assert(
+    (await page.locator("#reference").getAttribute("href")).includes(
+      "四號公園",
+    ),
+  );
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {

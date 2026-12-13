@@ -281,9 +281,18 @@ export function flight(scene) {
       const enter = ease((t - 3.7 - squad * 0.56 - rank * 0.18) / 2.83);
       const exit = ease((t - 37.55 - 0.45 * rank - squad * 0.51) / 3.25);
       const river = ease((t - 7) / 2.7) - ease((t - 14) / 3.2);
+      // Peel off above the roofline while passing the signs and the arcade.
+      const flyover =
+        ease((t - 17.82) / 1.88) -
+        ease((t - 24.25) / 1.5) +
+        ease((t - 28.55) / 1.65) -
+        ease((t - 32.24) / 1.73) +
+        ease((t - 36.75) / 2.2);
       const X =
         x +
-        [1.21 - 0.75 * river, 8.18, 5.33][squad] -
+        [1.21 - 0.75 * river - 2.75 * flyover, 8.18 + 0.532 * flyover, 5.33][
+          squad
+        ] -
         rank * [2.07, 2.1, 2.35][squad] +
         side * 0.78 +
         1.17 * sin(0.86 * wave - 0.24 * rank) +
@@ -291,7 +300,9 @@ export function flight(scene) {
         17 * (1 - enter) +
         18 * exit;
       const y =
-        [2.65 + 1.53 * river, 3.88, 0.722][squad] +
+        [2.65 + 1.53 * river + 1.519 * flyover, 3.88 + 1.43 * flyover, 0.722][
+          squad
+        ] +
         0.25 * sin(bank * 1.38) +
         -side * 0.13 * rank +
         exit * 4.22;

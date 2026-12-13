@@ -1,4 +1,14 @@
-import { walker, storefront, balcony, crossing, stacks } from "./street";
+import {
+  curtainWall,
+  stationSign,
+  marketSign,
+  soySign,
+  breakfast,
+  metro,
+  library,
+  gateway,
+} from "./landmarks";
+import { walker, storefront, balcony, crossing } from "./street";
 import {
   T,
   mesh,
@@ -171,15 +181,8 @@ function steamers(p) {
       0.415,
     ).rotation.x = -PI / 2;
   }
-  for (let j = 0; j < 3; j++) {
-    const x = 0.54 + j * 0.61;
-    disc(p, x, 0.56, 0.22, 0.234, brick, 0.063, 16).rotation.x = -PI / 2;
-    for (const d of [-0.15, 0.15])
-      box(p, x + d, 0.31, 0.22, 0.044, 0.49, 0.08, ink);
-  }
-  print(p, 2.42, 1.08, 0.32, 0.475, 1.37, "外帶", red, cream, true);
 }
-function shop(g, w, label, c, side) {
+function shop(g, w, label, c, side, onDisplay) {
   storefront(g, w, label);
   const soy = label === "世界豆漿大王";
   for (let s of [-1, 1])
@@ -193,6 +196,7 @@ function shop(g, w, label, c, side) {
     for (let j = 0; j < 4; j++)
       box(g, -0.91, 0.18 + 0.18 * j, 0.53, 2.84, 0.013, 0.013, tea);
     steamers(g);
+    breakfast(g, onDisplay);
   } else {
     awning(g, 0, 1.79, 0.08, w - 0.22, c);
     for (let s of [-1, 1]) lantern(g, s * (w / 2 - 0.39), 1.146, 0.65, 0.76);
@@ -224,54 +228,6 @@ function shop(g, w, label, c, side) {
   if (side)
     print(g, -w * 0.5 + 0.31, 3.55, 0.51, 0.58, 2.15, side, red, cream, true);
 }
-function metro(g) {
-  walker(g, -0.48, 0.146, 0.447, 1, -0.22);
-  walker(g, 1.51, 0.146, 0.32, 2, 0.181, 1.04);
-  for (let j = 0; j < 18; j++)
-    box(g, (j - 8.5) * 0.218, 0.184, 0.362, 0.176, 0.031, 0.237, gold);
-  for (let s of [-1, 1]) {
-    box(g, s * 1.914, 1.276, -0.617, 0.058, 1.106, 1.887, cream);
-    for (let j = 0; j < 5; j++)
-      box(
-        g,
-        s * 1.914,
-        1.33,
-        -j * 0.333,
-        0.065,
-        0.48,
-        0.243,
-        j % 2 ? blue : green,
-      );
-  }
-  const w = 5.24;
-  for (let s of [-1, 1]) {
-    box(g, s * 2.42, 1.23, -0.85, 0.39, 2.5, 2.38, paper);
-    box(g, s * 1.63, 1, -0.86, 0.175, 2, 1.93, "#bbd3c8");
-    for (let j = 0; j < 6; j++)
-      box(g, s * 2.42, 0.35 + j * 0.36, 0.355, 0.36, 0.016, 0.015, "#bf9f7d");
-  }
-  box(g, 0, 1.2, -2.08, w, 2.4, 0.08, ink);
-  for (let i = 0; i < 9; i++) {
-    box(
-      g,
-      0,
-      0.159 - i * 0.068,
-      -0.22 * i,
-      4,
-      0.116,
-      0.229,
-      i % 2 ? blue : navy,
-    );
-    box(g, 0, 0.214 - i * 0.068, -0.22 * i + 0.094, 4, 0.016, 0.022, paper);
-  }
-  for (let x of [-1.06, 0.86])
-    box(g, x, 0.69, -0.668, 0.113, 0.094, 2.3, paper).rotation.x = -0.29;
-  box(g, 0, 2.46, -1, w + 0.28, 0.18, 3.55, navy);
-  print(g, 2.146, 2.36, 0.81, 0.564, 0.646, "2", cream, navy);
-  box(g, 0, 2.021, 0.763, w, 0.092, 0.16, "#f48c28");
-  box(g, -2.45, 1.66, 0.77, 0.094, 3.32, 0.094, navy);
-  print(g, -2.45, 3.09, 0.892, 0.965, 0.78, "O04", "#ee7a24");
-}
 function market(p) {
   walker(p, -0.56, 0, -0.914, 3, 0.17, 1.12);
   walker(p, 0.423, 0, -1.582, 2, -0.21);
@@ -283,12 +239,20 @@ function market(p) {
       lantern(p, 1.256 * sign, 1.592, z, 0.573);
     }
   }
-  for (let x of [-2.7, 2.7]) {
-    box(p, x, 1.8, -0.14, 0.29, 3.61, 0.32, red);
-    for (let y of [0.31, 2.95, 3.34])
-      box(p, x, y, -0.14, 0.45, 0.19, 0.48, gold);
-    print(p, x, 1.62, 0.101, 0.431, 2.15, "永平路", green, cream, true);
-  }
+  gateway(p);
+  for (let i = 0; i < 4; i++)
+    walker(
+      p,
+      (i - 1.5) * 0.563,
+      0.126,
+      -0.116 - i * 0.655,
+      [1, 2, 3, 5][i],
+      (i - 2) * 0.33,
+      1.085,
+    );
+  print(p, -0.88, 2.112, -5.56, 1.82, 0.612, "眼鏡", navy, cream);
+  print(p, 2.37, 2.14, -1.33, 0.572, 1.194, "冰品", red, cream, true);
+  print(p, -2.37, 2.125, -1.33, 0.612, 1.153, "遊戲", green, cream, true);
   for (let i = 0; i < 3; i++) {
     for (let j of [-1, 1]) {
       const side = group(p, j * 2.04, 0, -1.64 - i * 1.64);
@@ -296,11 +260,6 @@ function market(p) {
       display(side, 0, 1.72, 0, 1.72, 3.52, facade([0, 3, 5][i]));
       awning(side, 0, 1.73, 0.02, 1.67, [red, green, gold][i]);
     }
-  }
-  for (let x of [-1.5, -0.5, 0.5, 1.5]) {
-    disc(p, x, 3.36, 0.22, 0.642, gold, 0.112);
-    disc(p, x, 3.36, 0.292, 0.57, red, 0.066);
-    print(p, x, 3.36, 0.402, 0.78, 0.76, "樂華夜市"[x + 1.5], red);
   }
   for (let j = -4; j <= 4; j++) {
     let y = 2.19 + 0.034 * j * j;
@@ -341,29 +300,6 @@ function market(p) {
     for (let j = -2; j <= 2; j++)
       disc(g, j * 0.231, 1, 0.24, 0.11, j % 2 ? paper : gold, 0.16, 8);
   }
-}
-function library(p) {
-  stacks(p);
-  for (let j = 0; j < 4; j++) {
-    box(p, 0, 1.13 + j * 0.861, 0.04, 8.17, 0.51, 0.108, navy);
-    box(p, 0, 0.81 + j * 0.861, 0.125, 8.39, 0.133, 0.24, cream);
-  }
-  for (let j = -7; j <= 7; j++)
-    box(p, j * 0.533, 2.14, 0.124, 0.094, 4.2, 0.125, paper);
-  box(p, 0, 2.33, 0.21, 3.48, 4.66, 0.63, "#ba7250");
-  box(p, 0, 2.25, 0.551, 2.64, 4.35, 0.06, blue);
-  for (let i = -3; i <= 3; i++)
-    box(p, i * 0.36, 2.25, 0.62, 0.046, 4.31, 0.076, paper);
-  for (let j = 0; j < 4; j++)
-    box(p, 0, 0.087 + j * 0.122, 1.24 - j * 0.159, 3.65, 0.15, 0.295, paper);
-  for (let x of [-1.64, 1.64]) box(p, x, 1.13, 1, 0.16, 2.26, 0.16, cream);
-  box(p, 0, 2.244, 0.954, 4.8, 0.16, 1.36, cream);
-  for (let j = -4; j <= 4; j++)
-    box(p, j * 0.509, 2.33, 1, 0.075, 0.075, 1.385, cream);
-  for (let j = 0; j < 4; j++)
-    box(p, 0, 1.22 + j * 0.86, 0.166, 8.24, 0.056, 0.11, "#dbb288");
-  box(p, -2.68, 4.53, -2.81, 2.31, 0.52, 1.9, tea);
-  box(p, -2.68, 4.81, -2.81, 2.46, 0.084, 2.11, paper);
 }
 function scooter(p, x, z, c) {
   const g = group(p, x, 0, z);
@@ -423,7 +359,7 @@ export function city(scene) {
       -5.8,
     );
   }
-  for (let x of [5.2, 44.686, 59.909, 74.735])
+  for (let x of [5.2, 43.776, 59.909, 74.735])
     pop(x, track(x) - 2.5, crossing, -1.81);
   let shopIndex = 0;
   for (let [x, w, name, c, side] of [
@@ -450,7 +386,7 @@ export function city(scene) {
     );
   block(46.52, track(46.52) - 3.62, 5.24, "頂溪站", navy, null, 2);
   block(67, track(67) - 3.31, 6.31, "樂華夜市", red, null, 1);
-  block(86, -7.26, 8.3, "國立臺灣圖書館", brick, null, 1);
+  block(86, -7.26, 10.2, "國立臺灣圖書館", brick, null, 1);
   pop(86, -2.59, park, -4.3);
   for (let x of [94.5, 98, 101.5])
     pop(x, -4, (p) => apartment(p, 3.4, 3, pick(walls)), -17);
@@ -466,7 +402,7 @@ export function city(scene) {
     );
   for (let x of [
     -8, -4, 0.93, 5.86, 7.4, 34.62, 41.16, 49.18, 53.16, 60.39, 63.68, 70.2,
-    73.45, 78.93, 81, 95, 98,
+    73.45, 78.93, 80.1, 95, 98,
   ]) {
     pop(
       x,
@@ -480,9 +416,10 @@ export function city(scene) {
     );
   }
   for (let x of [
-    -3.43, 6.76, 36.11, 43.35, 51.98, 57.15, 62.41, 69.57, 74.41, 80.56,
+    -3.43, 6.76, 36.11, 42.391, 51.98, 57.15, 62.41, 69.57, 74.41, 80.56,
   ]) {
     pop(x, track(x) - 2.62, (g) => {
+      if (x === 36.11) g.position.x = -1.04;
       box(g, 0, 1.47, 0, 0.068, 2.95, 0.081, navy);
       box(g, 0, 2.94, 0.41, 0.086, 0.095, 0.85, navy);
       box(g, 0, 2.89, 0.82, 0.32, 0.125, 0.41, cream);
@@ -505,7 +442,7 @@ export function city(scene) {
 
 // Cut up the printed elevations BEFORE folding them. Each atlas rectangle
 // belongs to one plane for its entire flight, hinge motion and final pose.
-function building(scene, x, z, w, name, c, side, style) {
+function building(scene, x, z, w, name, c, side, style, onDisplay = false) {
   const station = name === "頂溪站",
     lib = name === "國立臺灣圖書館",
     gate = name === "樂華夜市",
@@ -537,7 +474,7 @@ function building(scene, x, z, w, name, c, side, style) {
     folds.push({ hinge, t: end + t });
   }
   const h = lib
-    ? 4.28
+    ? 4.84
     : station
       ? 5.86
       : soy
@@ -548,9 +485,10 @@ function building(scene, x, z, w, name, c, side, style) {
   if (!gate) {
     const n = lib ? 3 : 2,
       off = lib ? 0 : base;
-    const face = lib
-      ? masonry("#ecbd92")
-      : facade(style, 0, style === 2 ? 0.98 : 0.642);
+    const face =
+      lib || station
+        ? curtainWall(lib)
+        : facade(style, 0, style === 2 ? 0.98 : 0.642);
     for (let j = 0; j < n; j++) {
       const mid = (j + 0.5) / n - 0.5;
       part(
@@ -573,7 +511,7 @@ function building(scene, x, z, w, name, c, side, style) {
           z: -d / 2,
           w: w / n,
           d,
-          map: detail(style % 2 || lib ? 1 : 0),
+          map: lib || station ? masonry(cream) : detail(style % 2 ? 1 : 0),
           role: "roof",
         },
         -0.05 + 0.16 * j,
@@ -587,7 +525,9 @@ function building(scene, x, z, w, name, c, side, style) {
           z: -d / 2,
           w: d,
           d: h,
-          map: masonry(style % 2 ? "#c48162" : "#e9d4b0"),
+          map: masonry(
+            lib || station ? paper : style % 2 ? "#c48162" : "#e9d4b0",
+          ),
           turn: (s * PI) / 2,
           rise: PI / 2,
           role: "return",
@@ -625,7 +565,7 @@ function building(scene, x, z, w, name, c, side, style) {
         );
       box(g, 0, h - 0.022, 0.016, w + 0.124, 0.113, 0.22, cream);
       box(g, 0, h, -d, w + 0.1, 0.114, 0.14, cream);
-      if (!lib) {
+      if (!lib && !station) {
         const y = off + (h - off) * 0.46;
         box(g, 0, y, 0.145, w, 0.094, 0.345, paper);
         box(g, 0, y + 0.27, 0.268, w, 0.042, 0.05, wood);
@@ -666,11 +606,12 @@ function building(scene, x, z, w, name, c, side, style) {
       part(
         {
           x: j * 1.565,
-          y: 3.34,
+          y: 3.52,
           z: -0.036,
           w: 3.13,
-          d: 0.74,
-          map: masonry(brick),
+          d: 1.429,
+          map: marketSign(),
+          uv: j < 0 ? [0, 0, 0.5, 1] : [0.5, 0, 1, 1],
           rise: PI / 2,
           role: "architrave",
         },
@@ -693,23 +634,26 @@ function building(scene, x, z, w, name, c, side, style) {
   } else if (lib) {
     hinge(0, 0, -0.51, library);
   } else
-    hinge(0, 0, -0.81, (g) => (station ? metro(g) : shop(g, w, name, c, side)));
-  if (!gate) {
-    let width = lib ? 4.31 : station ? 4.27 : w - 0.09;
-    const map = banner(
-      station ? "頂溪站  Dingxi" : name,
-      c,
-      c === gold ? ink : cream,
+    hinge(0, 0, -0.81, (g) =>
+      station ? metro(g) : shop(g, w, name, c, side, onDisplay),
     );
+  if (!gate) {
+    let width = lib ? 3.15 : station ? 4.69 : w - 0.09;
+    const map = station
+      ? stationSign()
+      : soy
+        ? soySign()
+        : banner(name, lib ? "#666859" : c, c === gold ? ink : cream);
     const n = width > 3.25 ? 2 : 1;
     for (let j = 0; j < n; j++)
       part(
         {
-          x: (station ? -0.28 : 0) + width * ((j + 0.5) / n - 0.5),
-          y: station ? 2.36 : 2.145,
-          z: station ? 0.83 : lib ? 1.68 : 0.36,
+          x:
+            (station ? 0.308 : lib ? -2.34 : 0) + width * ((j + 0.5) / n - 0.5),
+          y: station ? 2.323 : lib ? 2.395 : soy ? 2.269 : 2.145,
+          z: station ? 0.817 : lib ? 2.023 : soy ? 0.867 : 0.36,
           w: width / n,
-          d: lib ? 0.63 : station ? 0.645 : 0.736,
+          d: lib ? 0.392 : station ? 0.422 : soy ? 0.854 : 0.736,
           map,
           uv: [j / n, 0, (j + 1) / n, 1],
           rise: PI / 2,
@@ -730,17 +674,96 @@ function building(scene, x, z, w, name, c, side, style) {
     }
   };
 }
-export function breakfastModel(parent) {
-  const shop = group(parent, 0, 0.084, 1.04);
-  const update = building(shop, 0, 0, 5.6, "世界豆漿大王", red, "豆漿", 0);
+
+// Keep the turntable and the street on identical meshes and print plates.
+// The 360 degree view adds backing, plinth and slightly raised shop labels.
+const models = {
+  soy: {
+    name: "世界豆漿大王",
+    width: 5.6,
+    height: 4.87,
+    depth: 2.92,
+    offset: 1.04,
+    color: red,
+    style: 0,
+    side: "豆漿",
+    scale: 0.59,
+  },
+  dingxi: {
+    name: "頂溪站",
+    width: 5.24,
+    height: 5.86,
+    depth: 2.92,
+    offset: 0.91,
+    color: navy,
+    style: 2,
+    scale: 0.548,
+  },
+  lehua: {
+    name: "樂華夜市",
+    width: 6.31,
+    height: 4.26,
+    depth: 6.74,
+    offset: 3.25,
+    color: red,
+    style: 1,
+    scale: 0.548,
+  },
+  library: {
+    name: "國立臺灣圖書館",
+    width: 10.2,
+    height: 4.84,
+    depth: 4.06,
+    offset: 0.95,
+    color: brick,
+    style: 1,
+    scale: 0.424,
+  },
+};
+export function exhibit(parent, key) {
+  const {
+    width: w,
+    height: h,
+    depth: d,
+    name,
+    offset,
+    color,
+    style,
+    side,
+    scale,
+  } = models[key];
+  parent.scale.setScalar(scale);
+  const p = group(parent, 0, 0.084, offset);
+  const update = building(p, 0, 0, w, name, color, side, style, true);
   update(0, 0);
-  // A backboard finishes the normally unseen reverse of the display model.
-  const finish = group(shop, 0, -0.084, 0);
-  box(finish, 0, 2.427, -2.943, 5.63, 4.86, 0.063, "#c4835e");
-  for (let k = -2; k <= 2; k++)
-    box(finish, k * 1.302, 2.4, -2.991, 0.06, 4.77, 0.061, paper);
-  for (let k = 1; k <= 2; k++)
-    box(finish, 0, k * 2.375, -2.981, 5.68, 0.079, 0.117, cream);
-  box(finish, 0, 0.009, -1, 5.68, 0.018, 4.053, paper);
+  const finish = group(p, 0, -0.084, 0);
+  if (key !== "lehua") {
+    const c = key === "soy" ? "#c4835e" : paper;
+    box(finish, 0, h / 2, -d - 0.026, w + 0.03, h, 0.063, c);
+    for (let k = -2; k <= 2; k++)
+      box(
+        finish,
+        k * w * 0.23,
+        h / 2,
+        -d - 0.071,
+        0.06,
+        h - 0.071,
+        0.061,
+        wood,
+      );
+    for (let k = 1; k <= 2; k++)
+      box(finish, 0, k * h * 0.489, -d - 0.066, w + 0.071, 0.079, 0.117, cream);
+  }
+  const extension = key === "library" ? 2.154 : 1.08;
+  box(
+    finish,
+    0,
+    0.013,
+    (extension - d) * 0.5,
+    w + 0.074,
+    0.026,
+    d + extension,
+    paper,
+  );
   batch(finish);
 }

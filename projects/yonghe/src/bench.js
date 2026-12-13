@@ -15,7 +15,26 @@ import {
 import { sheet } from "./flight";
 import { inked, paving } from "./prints";
 import { toy } from "./car";
-import { breakfastModel } from "./city";
+import { exhibit } from "./city";
+export const modelKeys = ["car", "plane", "soy", "dingxi", "lehua", "library"];
+const sources = {
+  soy: [
+    "入口實景",
+    "https://github.com/LynxTC/taipei-spot/blob/9eaebae422f17ccd1441800bfe9ee9d89c568177/assets/images/yonghe-soy-milk-king.jpg",
+  ],
+  dingxi: [
+    "出口實景",
+    "https://commons.wikimedia.org/wiki/File:Dingxi_Station_Exit.JPG",
+  ],
+  lehua: [
+    "入口實景",
+    "https://commons.wikimedia.org/wiki/File:Lehua_night_market.JPG",
+  ],
+  library: [
+    "館舍鳥瞰",
+    "https://commons.wikimedia.org/wiki/File:鳥瞰四號公園20100221.JPG",
+  ],
+};
 const el = (id) => document.getElementById(id);
 function mat(parent) {
   const map = inked("cutting-mat", (g) => {
@@ -95,16 +114,18 @@ export function bench({ scene, world, draw }) {
     slider = el("fold");
   const holder = group(scene),
     base = mat(holder);
-  const items = [group(holder), group(holder), group(holder)];
+  const items = modelKeys.map(() => group(holder));
   const car = toy(items[0]),
     plane = road(items[1]);
-  items[2].scale.setScalar(0.59);
-  breakfastModel(items[2]);
+
   const tabs = [...el("models").children];
   const views = [
     [36, 21, "攤平", "立體"],
     [19, 36, "車道", "飛機"],
-    [19, 17, "全景", "店面"],
+    [12, 13, "全景", "店面"],
+    [-14, 12, "全景", "入口"],
+    [12, 14, "全景", "牌樓"],
+    [15, 16, "全景", "門廊"],
   ];
   let index = 0,
     yaw,
@@ -114,7 +135,8 @@ export function bench({ scene, world, draw }) {
   function render() {
     const u = slider.valueAsNumber / 100;
     slider.style.setProperty("--p", 100 * u + "%");
-    let distance,
+    let center = 0,
+      distance,
       focus,
       z = 0;
     const ratio = canvas.clientWidth / canvas.clientHeight;
@@ -132,13 +154,20 @@ export function bench({ scene, world, draw }) {
       distance = 8.46 - 1.3 * u;
       focus = 0.15 + 0.925 * ease(u);
     } else {
-      base.scale.setScalar(1);
-      distance = 10.64 - 4.35 * u;
-      focus = 1.68 - 0.814 * u;
-      z = 0.72 * u;
+      const [radius, near, level, detail, targetZ] = [
+        [10.64, 5.96, 1.68, 0.79, 0.72],
+        [10.47, 5.67, 1.624, 0.914, 0.82],
+        [10.68, 7.14, 1.315, 1.306, 1.735],
+        [9.64, 5.04, 1.14, 0.843, 1.04],
+      ][index - 2];
+      base.scale.setScalar(index === 4 ? 1.075 : 1);
+      distance = radius * (1 - u) + near * u;
+      focus = level * (1 - u) + detail * u;
+      if (index === 5) center = -0.974 * u;
+      z = targetZ * u;
     }
     draw(
-      0,
+      center,
       focus,
       z,
       yaw,
@@ -151,8 +180,25 @@ export function bench({ scene, world, draw }) {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(render);
   }
+  function share(key) {
+    if (location.protocol === "https:" || location.protocol === "http:") {
+      const url = new URL(location.href);
+      url.hash = key;
+      history.replaceState(history.state, "", url);
+    }
+  }
   function select(i) {
     index = i;
+    const key = modelKeys[i];
+    share(key);
+    if (i >= 2 && !items[i].children.length) exhibit(items[i], key);
+    const source = el("reference");
+    source.hidden = !sources[key];
+    if (sources[key]) {
+      const [caption, link] = sources[key];
+      source.href = link;
+      source.textContent = caption + " ↗";
+    }
     items.forEach((m, k) => {
       m.visible = k === i;
       tabs[k].setAttribute("aria-pressed", k === i);
@@ -160,7 +206,7 @@ export function bench({ scene, world, draw }) {
     const [a, b, l, r] = views[i];
     yaw = a;
     pitch = b;
-    slider.value = i === 2 ? 0 : 100;
+    slider.value = i >= 2 ? 0 : 100;
     el("flat").textContent = l;
     el("solid").textContent = r;
     slider.setAttribute(
@@ -195,16 +241,17 @@ export function bench({ scene, world, draw }) {
     drag = [e.clientX, e.clientY];
   });
   canvas.addEventListener("lostpointercapture", () => (drag = null));
-  function visible(show) {
+  function visible(show, selected = 0) {
     holder.visible = show;
     world.visible = !show;
     panel.hidden = !show;
     el("film").hidden = show;
     canvas.style.cursor = show ? "grab" : "";
     if (show) {
-      select(0);
+      select(selected);
       el("back").focus({ preventScroll: true });
     } else {
+      share("");
       cancelAnimationFrame(raf);
       drag = null;
       el("inspect").focus({ preventScroll: true });

@@ -15,6 +15,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1100, height: 680 },
   });
+  page.setDefaultTimeout(90000);
   const errors = [];
   page.on("pageerror", (e) => {
     errors.push(e);
@@ -29,11 +30,21 @@ try {
   const click = (selector) =>
     page.locator(selector).evaluate((el) => el.click());
   await shot("postcard");
-  await page.locator("#start").click();
-  await page.waitForFunction(
-    () => document.querySelector("input").valueAsNumber > 0.1,
-  );
-  await click("#play");
+  // Pause in the browser on the first visible progress. Waiting for a
+  // second Playwright round trip can miss the entire clip under software GL.
+  await page.evaluate(async () => {
+    document.querySelector("#start").click();
+    await new Promise((resolve, reject) => {
+      const pause = () => {
+        const t = document.querySelector("#rail input").valueAsNumber;
+        if (t >= 44) return reject(new Error("Playback ended before pause"));
+        if (t <= 0.1) return requestAnimationFrame(pause);
+        document.querySelector("#play").click();
+        resolve();
+      };
+      requestAnimationFrame(pause);
+    });
+  });
   assert.equal(await page.locator("#play").getAttribute("title"), "播放");
   await click("#audio");
   await click("#rate");
@@ -52,19 +63,33 @@ try {
   });
   assert.equal(await page.locator("#stop strong").textContent(), "樂華夜市");
   await shot("player");
-  await page.locator("#rail input").fill("44");
-  await click("#play");
-  await page.waitForFunction(
-    () => document.querySelector("input").valueAsNumber < 6,
+  const pausedAt = await page.locator("#rail input").inputValue();
+  await click("#inspect");
+  assert.equal(
+    await page.locator('#models [aria-pressed="true"]').textContent(),
+    "樂華夜市",
   );
-  await click("#play");
+  await click("#back");
+  assert.equal(await page.locator("#rail input").inputValue(), pausedAt);
+  assert.equal(await page.locator("#play").getAttribute("title"), "播放");
+  await page.locator("#rail input").fill("44");
+  const restarted = await page.evaluate(() => {
+    const play = document.querySelector("#play");
+    play.click();
+    const time = document.querySelector("#rail input").valueAsNumber;
+    play.click();
+    return time;
+  });
+  assert.equal(restarted, 0);
   await page.goto("about:blank");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.setContent(readFileSync("dist/index.html", "utf8"));
   await page.waitForFunction(() => typeof window.frame === "function");
   await shot("mobile");
-  await page.locator("#start").click();
-  await click("#play");
+  await page.evaluate(() => {
+    document.querySelector("#start").click();
+    document.querySelector("#play").click();
+  });
   await page.locator("#rail input").fill("43");
   await shot("phone-park");
   await click("#stop");

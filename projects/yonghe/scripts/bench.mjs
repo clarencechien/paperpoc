@@ -10,6 +10,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1024, height: 624 },
   });
+  page.setDefaultTimeout(90000);
   const errors = [];
   page.on("pageerror", (e) => {
     errors.push(e.message);
@@ -26,6 +27,7 @@ try {
   );
   await page.goto("http://localhost/paperpoc/yonghe/#car");
   await page.waitForSelector("#back");
+  assert.equal(await page.locator("#models button").count(), 6);
   const shot = async (name) => {
     await page.evaluate(
       () =>
@@ -55,15 +57,33 @@ try {
   await shot("dart");
   await click("#flat");
   await shot("road");
-  await click("#models button:last-child");
-  await shot("shop");
-  await click("#solid");
-  await shot("counter");
+  for (const [i, key] of ["shop", "station", "gate", "library"].entries()) {
+    await click("#models button:nth-child(" + (3 + i) + ")");
+    assert.equal(
+      new URL(page.url()).hash,
+      ["#soy", "#dingxi", "#lehua", "#library"][i],
+    );
+    assert(await page.locator("#reference").isVisible());
+    assert(
+      (await page.locator("#reference").getAttribute("href")).startsWith(
+        i === 0 ? "https://github.com/" : "https://commons.wikimedia.org/",
+      ),
+    );
+    await shot(key);
+    await click("#solid");
+    await shot(key === "shop" ? "counter" : key + "Detail");
+  }
   await page.setViewportSize({ width: 390, height: 844 });
+  await click("#flat");
+  await shot("smallLibrary");
+  const tabs = await page.locator("#models").boundingBox(),
+    exit = await page.locator("#back").boundingBox();
+  assert(tabs.x + tabs.width <= exit.x);
   await click("#models button:first-child");
   await shot("small");
   await page.keyboard.press("Escape");
   assert(await page.locator("#play").isVisible());
+  assert.equal(new URL(page.url()).hash, "");
   await page.waitForFunction(
     () => document.querySelector("#rail input").valueAsNumber > 0,
   );
@@ -77,7 +97,7 @@ try {
   assert.equal(await page.locator("#play").getAttribute("title"), "播放");
   assert.deepEqual(errors, []);
   console.log(
-    "Passed model detail link, orbit, three models, mobile and paused return",
+    "Passed model detail link, orbit, six models, mobile and paused return",
   );
 } finally {
   await browser.close();

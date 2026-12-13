@@ -18,7 +18,19 @@
 
 - **郵車**　從紙樣摺到立體，約一半時能從車頂看見方向盤、儀表板與兩排座椅。
 - **紙飛機**　往左推，機翼逐次打開，露出柏油與白色箭頭。
-- **豆漿店**　從整棟推到店面，近看花窗、陽台、蒸籠、點餐牌和紅凳。
+
+## 四個街角
+
+![世界豆漿大王、頂溪站、樂華夜市、國立臺灣圖書館的近看畫面](docs/landmarks.jpg)
+
+播放到這四幕時按「近看紙雕」，會直接打開當前地標。選模型時網址會跟著換，在 GitHub Pages 複製網址就能分享該棟。拖動下方滑桿看細節，按「入口實景」等連結在新分頁對照照片。另見[照片來源與建模取捨](docs/route.md#四棟紙屋的實景參考)。
+
+| 直達模型 | 開始時間 | 可以找找看 |
+| --- | --- | --- |
+| [世界豆漿大王](https://clarencechien.github.io/paperpoc/yonghe/#soy) | 18.7 秒 | 蒸籠右邊有一面小木匾，從右往左讀。雙門兩側各有 21 個放碗盤的小格。 |
+| [頂溪站](https://clarencechien.github.io/paperpoc/yonghe/#dingxi) | 22.3 秒 | 1 號出口有橘色橫帶、扶手和五階有止滑條的臺階。 |
+| [樂華夜市](https://clarencechien.github.io/paperpoc/yonghe/#lehua) | 30.2 秒 | 轉過牌樓側面，看燈籠、攤位和招牌後面的小街。 |
+| [國立臺灣圖書館](https://clarencechien.github.io/paperpoc/yonghe/#library) | 38 秒 | 從側面看雨棚上翹的弧線，沿著綠窗往右能數出十一個紅磚拱。 |
 
 ## 播放和編輯
 
@@ -41,8 +53,9 @@ npm run build
 | 車子 | src/car.js | 每個面板有自己的轉軸，可換色、改車窗輪廓或調動作起始時間 |
 | 飛機與鋪路 | src/crease.js、src/flight.js | pattern 裁出摺線與 UV，sheet 更新同一張紙的位置，roadTime 排定兩側車道的落點和時間 |
 | 商店與公園 | src/city.js、src/landscape.js | building 排定立面、側牆、屋頂與招牌的飛行。hinge 安裝騎樓、陽台與櫃台。遠景和樹木用 pop |
-| 街角裝飾 | src/street.js | 行人、紅綠郵筒、店內陳列、花窗、書架與號誌 |
-| 旋轉展示 | src/bench.js | 重用車、飛機、店面模型，切換轉盤展示及視角 |
+| 四棟地標 | src/landmarks.js | breakfast、metro、gateway、library 建立門面零件，招牌印刷另由飛機攤開 |
+| 街角裝飾 | src/street.js | 行人、紅綠郵筒、店內陳列、花窗與號誌 |
+| 旋轉展示 | src/bench.js | 調整近看視角與照片連結，模型由 city.js 的 exhibit 共用街景零件 |
 | 印刷與地圖 | src/prints.js、src/map.js | 調整店面圖集裁切、柏油標線與路線定位。地圖由 scripts/map.py 重建 |
 | 用紙、燈光、鏡頭 | src/paper.js、src/lens.js、src/main.js | 色票、裁切、印字、紙紋與景深分開調整。draw 接收焦點、方位、俯角和距離 |
 | 聲音、控制介面 | src/music.js、src/player.js、src/style.css | 樂句與紙聲共用固定取樣，播放列取用 chapters，修改片長時一併調整樂句 |

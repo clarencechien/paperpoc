@@ -52,13 +52,14 @@ function mount() {
     const portrait = ease((t - 1.8) / 1.47) - ease((t - 3.96) / 1.26);
     const close =
       ease((t - 18.65) / 1.48) -
-      ease((t - 21) / 1.75) +
+      ease((t - 24) / 1.75) +
       ease((t - 27.1) / 1.62) -
       ease((t - 31.7) / 1.9);
+    const market = ease((t - 28.46) / 1.79) - ease((t - 32.34) / 1.76);
     draw(
       x + 1.65 * b - 1.22 * d + 1.38 * lead - 0.36 * close,
-      0.12 + 0.54 * a + 0.62 * b + 0.03 * d + 0.12 * close,
-      z - 0.32 + 0.37 * a - 0.71 * b - 1.43 * d - 1.04 * lead - 0.22 * close,
+      0.12 + 0.54 * a + 0.62 * b + 0.413 * d + 0.12 * close + 0.378 * market,
+      z - 0.32 + 0.37 * a - 0.71 * b - 2.12 * d - 1.04 * lead - 0.22 * close,
       12 +
         26 * a -
         20 * b +
@@ -66,16 +67,24 @@ function mount() {
         14 * d +
         portrait * 8 +
         close * 6,
-      67 - 41 * a + 5 * b - 3 * c + 4 * d - portrait * 9 - 7 * close,
+      67 -
+        41 * a +
+        5 * b -
+        3 * c -
+        5 * d -
+        portrait * 9 -
+        7 * close -
+        2 * market,
       13 -
         4.4 * a +
         8.1 * b +
         5.7 * c +
-        6.5 * d +
+        5.45 * d +
         1.16 * b +
         1.46 * lead -
         portrait * 1.54 -
-        3.96 * close,
+        3.96 * close +
+        1.04 * market,
     );
   };
   if (window.offline && window.inspectScene) window.inspectScene(scene);

@@ -485,6 +485,7 @@ body:not(.cover) #editions {
   font-size: 11px;
 }
 #adjust > div {
+  margin-top: 6px;
   display: flex;
   align-items: center;
 }
@@ -522,5 +523,34 @@ body:not(.cover) #editions {
   #back,
   #inspect {
     top: 8px;
+  }
+}
+#reference {
+  color: var(--red);
+  font-size: 12px;
+  margin-left: 12px;
+  text-underline-offset: 3px;
+}
+@media (max-width: 625px) {
+  #models {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: min(60vw, 273px);
+  }
+  #models button {
+    padding: 6px 2px;
+    font-size: 13px;
+  }
+  #adjust small {
+    letter-spacing: 0;
+  }
+}
+@media (max-height: 500px) and (max-width: 625px) {
+  #models {
+    grid-template-columns: repeat(6, 1fr);
+    width: calc(95vw - 112px);
+  }
+  #models button {
+    font-size: 12px;
   }
 }

@@ -1,4 +1,4 @@
-import { bench } from "./bench";
+import { bench, modelKeys } from "./bench";
 import { mapPanel } from "./map";
 import { chapters, duration } from "./route";
 import { score, sampleRate } from "./music";
@@ -179,7 +179,12 @@ export function player(paint, size, adapt, studio) {
     choose(false);
     run(false);
     table ??= bench(studio);
-    table.visible(true);
+    // Match the current shot when coming from the film.
+    const current = { 2: 2, 3: 3, 5: 4, 7: 5 }[section] ?? 0;
+    table.visible(
+      true,
+      fromLink ? modelKeys.indexOf(location.hash.slice(1)) : current,
+    );
   }
   $("inspect").onclick = () => openBench();
   $("back").onclick = () => {
@@ -243,6 +248,6 @@ export function player(paint, size, adapt, studio) {
     if (inspecting()) table.render();
     else paint(cover ? 12 : t);
   };
-  if (location.hash === "#car") openBench(true);
+  if (modelKeys.includes(location.hash.slice(1))) openBench(true);
   else paint(12);
 }
